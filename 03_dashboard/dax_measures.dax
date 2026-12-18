@@ -1,0 +1,40 @@
+/*
+IKEA Gifting: Customer Analytics & RFM Segmentation
+Power BI DAX Measures (Table: Sheet1 from EcommerceDashboardData.xlsx)
+*/
+
+Total Revenue = SUM ( Sheet1[Revenue] )
+
+Total Customers = DISTINCTCOUNT ( Sheet1[Customer_ID] )
+
+Total Orders = DISTINCTCOUNT ( Sheet1[Invoice] )
+
+Average Order Value = DIVIDE ( [Total Revenue], [Total Orders], 0 )
+
+Average Customer Value = DIVIDE ( [Total Revenue], [Total Customers], 0 )
+
+Churned Customers =
+CALCULATE (
+    DISTINCTCOUNT ( Sheet1[Customer_ID] ),
+    Sheet1[IsChurned] = TRUE ()
+)
+
+Churned % = DIVIDE ( [Churned Customers], [Total Customers], 0 )
+
+Avg Recency =
+AVERAGEX ( VALUES ( Sheet1[Customer_ID] ), CALCULATE ( MAX ( Sheet1[Recency] ) ) )
+
+Avg Frequency =
+AVERAGEX ( VALUES ( Sheet1[Customer_ID] ), CALCULATE ( MAX ( Sheet1[Frequency] ) ) )
+
+Avg R Score =
+AVERAGEX ( VALUES ( Sheet1[Customer_ID] ), CALCULATE ( MAX ( Sheet1[R_Score] ) ) )
+
+Avg F Score =
+AVERAGEX ( VALUES ( Sheet1[Customer_ID] ), CALCULATE ( MAX ( Sheet1[F_Score] ) ) )
+
+Avg M Score =
+AVERAGEX ( VALUES ( Sheet1[Customer_ID] ), CALCULATE ( MAX ( Sheet1[M_Score] ) ) )
+
+% of Total Revenue =
+DIVIDE ( [Total Revenue], CALCULATE ( [Total Revenue], ALL ( Sheet1[Segment] ) ), 0 )

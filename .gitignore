@@ -1,0 +1,14 @@
+# Ignore large raw datasets & exports (exceed GitHub 100 MB limit)
+*.xlsx
+*.xls
+RetailCleaned.csv
+RetailCleaned.zip
+online_retail_II*.csv
+online_retail_II*.xlsx
+
+# Python & IDE caches
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.vscode/
+.DS_Store
