@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IKEA Gifting — Customer Analytics &amp; RFM Segmentation Dashboard</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --ikea-blue: #0058A3;
+      --ikea-blue-dark: #003D73;
+      --ikea-navy: #002C52;
+      --ikea-yellow: #FFDB00;
+      --ikea-yellow-soft: #FFE55C;
+      --ikea-light-blue: #B3D1E8;
+      --ikea-steel: #6699CC;
+      --ink: #111111;
+      --muted: #767676;
+      --bg: #F8F9FA;
+    }
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+    }
+    .nav-btn {
+      transition: all 0.15s ease;
+    }
+    .nav-btn.active {
+      background-color: #FFDB00;
+      color: #111111;
+      font-weight: 700;
+    }
+    .nav-btn:not(.active):hover {
+      background-color: rgba(255, 255, 255, 0.14);
+    }
+    .kpi-card {
+      background: #FFFFFF;
+      border-radius: 10px;
+      border-top: 4px solid #0058A3;
+      box-shadow: 0 1px 4px rgba(17, 17, 17, 0.06);
+    }
+    .kpi-card.accent {
+      border-top-color: #FFDB00;
+    }
+    .card {
+      background: #FFFFFF;
+      border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(17, 17, 17, 0.06);
+    }
+    .toggle-pill {
+      transition: all 0.15s ease;
+    }
+    .toggle-pill.active {
+      background-color: #0058A3;
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+    .seg-pill.active {
+      background-color: #0058A3;
+      color: #FFFFFF;
+      border-color: #0058A3;
+    }
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+    }
+    th.sortable:hover {
+      background-color: #003D73;
+    }
+    .slicer-select {
+      border: 1px solid #D1D5DB;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      background-color: #FFFFFF;
+      color: #111111;
+      width: 100%;
+    }
+    .slicer-select:focus {
+      outline: 2px solid #0058A3;
+      border-color: #0058A3;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 bg-[#0058A3] text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="bg-[#FFDB00] text-[#0058A3] font-black tracking-tight px-3 py-1 rounded text-sm sm:text-base uppercase">
+          IKEA Gifting
+        </div>
+        <div class="leading-tight">
+          <div class="text-sm sm:text-base font-semibold">Customer Analytics &amp; RFM Segmentation</div>
+          <div class="text-[11px] text-[#B3D1E8]">Online Retail II &bull; Dec 2009 – Dec 2011 &bull; Scandi Blue Yellow Theme</div>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1.5" aria-label="Dashboard pages">
+        <button id="nav-home" class="nav-btn active px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap">
+          Home
+        </button>
+        <button id="nav-overview" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap">
+          Business Overview
+        </button>
+        <button id="nav-rfm" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap">
+          RFM Analysis
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ==================== PAGE 1: HOME ==================== -->
+    <section id="page-home" class="space-y-6">
+      <div class="rounded-xl bg-gradient-to-br from-[#0058A3] via-[#004A8B] to-[#002C52] text-white p-6 sm:p-10 shadow-lg relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-2 bg-[#FFDB00]"></div>
+        <div class="max-w-3xl space-y-4">
+          <span class="inline-block bg-[#FFDB00] text-[#111111] text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded">
+            End-to-End Analytics Portfolio
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+            IKEA Gifting: Customer Value &amp; Retention Insights
+          </h1>
+          <p class="text-sm sm:text-base text-[#E6F0FA] leading-relaxed">
+            Built from <strong>1,033,036 cleaned transactions</strong> (SQL Server + Python pandas RFM pipeline), this 3-page interactive report identifies high-value customer segments, tracks seasonal revenue trends across 41 countries, and flags 90-day churn risk.
+          </p>
+          <div class="flex flex-wrap gap-3 pt-2">
+            <button id="cta-overview" class="bg-[#FFDB00] hover:bg-[#FFE55C] text-[#111111] font-bold px-5 py-2.5 rounded-lg text-sm shadow transition">
+              Open Business Overview &rarr;
+            </button>
+            <button id="cta-rfm" class="bg-white/10 hover:bg-white/20 border border-white/30 text-white font-semibold px-5 py-2.5 rounded-lg text-sm transition">
+              Explore RFM Analysis &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HEADLINE SNAPSHOT CARDS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="home-snapshots"></div>
+
+      <!-- GLOSSARY -->
+      <div class="space-y-3">
+        <div class="flex items-center gap-2">
+          <div class="w-1.5 h-5 bg-[#FFDB00] rounded"></div>
+          <h2 class="text-lg font-bold text-[#111111]">Metric Glossary</h2>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card p-5 border border-gray-100">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#0058A3] mb-1">Recency (R)</div>
+            <p class="text-sm text-[#333333] leading-relaxed">Days since a customer's most recent purchase relative to the snapshot date (<strong>2011-12-10</strong>). Lower days = higher R score (5 = most recent).</p>
+          </div>
+          <div class="card p-5 border border-gray-100">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#0058A3] mb-1">Frequency (F)</div>
+            <p class="text-sm text-[#333333] leading-relaxed">Total unique completed invoice count per customer. Higher repeat orders earn higher F quintile scores (1–5 scale).</p>
+          </div>
+          <div class="card p-5 border border-gray-100">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#0058A3] mb-1">Monetary (M)</div>
+            <p class="text-sm text-[#333333] leading-relaxed">Total lifetime spend (<code class="text-xs bg-gray-100 px-1 rounded">Quantity &times; Price</code>) across valid orders. Higher cumulative spend earns higher M scores (1–5).</p>
+          </div>
+          <div class="card p-5 border border-gray-100">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#0058A3] mb-1">Churned %</div>
+            <p class="text-sm text-[#333333] leading-relaxed">Share of customers with <strong>Recency &gt; 90 days</strong> since their last purchase—flagging accounts at risk of lapsing.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- DISCLAIMER -->
+      <div class="card p-4 border-l-4 border-[#0058A3] bg-white text-xs text-[#767676] leading-relaxed">
+        <strong>Educational Disclaimer:</strong> IKEA Gifting is a fictional brand created for this analytics portfolio project using the public UCI <em>Online Retail II</em> dataset. It is not affiliated with IKEA. Exact customer-level totals on this page are computed directly from your uploaded <code class="bg-gray-100 px-1 rounded">rfm_summary.csv</code> and <code class="bg-gray-100 px-1 rounded">dashboard_summary.csv</code> files.
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 2: BUSINESS OVERVIEW ==================== -->
+    <section id="page-overview" class="hidden space-y-5">
+      <!-- SLICER BAR -->
+      <div class="card p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-[#0058A3]">Interactive Filters (Slicers)</div>
+          <button id="btn-reset-filters" class="text-xs font-semibold text-[#0058A3] hover:text-[#003D73] border border-[#0058A3]/30 hover:bg-[#0058A3]/5 px-2.5 py-1 rounded-md transition">
+            Reset All Filters
+          </button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div>
+            <label for="slicer-year" class="block text-[11px] font-semibold text-[#767676] mb-1">Year</label>
+            <select id="slicer-year" class="slicer-select">
+              <option value="ALL">All Years</option>
+              <option value="2009">2009</option>
+              <option value="2010">2010</option>
+              <option value="2011">2011</option>
+            </select>
+          </div>
+          <div>
+            <label for="slicer-quarter" class="block text-[11px] font-semibold text-[#767676] mb-1">Quarter</label>
+            <select id="slicer-quarter" class="slicer-select">
+              <option value="ALL">All Quarters</option>
+              <option value="Q1">Q1 (Jan–Mar)</option>
+              <option value="Q2">Q2 (Apr–Jun)</option>
+              <option value="Q3">Q3 (Jul–Sep)</option>
+              <option value="Q4">Q4 (Oct–Dec)</option>
+            </select>
+          </div>
+          <div>
+            <label for="slicer-country" class="block text-[11px] font-semibold text-[#767676] mb-1">Country</label>
+            <select id="slicer-country" class="slicer-select">
+              <option value="ALL">All Countries</option>
+            </select>
+          </div>
+          <div>
+            <label for="slicer-segment" class="block text-[11px] font-semibold text-[#767676] mb-1">Segment</label>
+            <select id="slicer-segment" class="slicer-select">
+              <option value="ALL">All Segments</option>
+            </select>
+          </div>
+          <div>
+            <label for="slicer-churn" class="block text-[11px] font-semibold text-[#767676] mb-1">Churn Status</label>
+            <select id="slicer-churn" class="slicer-select">
+              <option value="ALL">All Statuses</option>
+              <option value="0">Active (&le; 90d)</option>
+              <option value="1">Churned (&gt; 90d)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI ROW -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="kpi-card p-5">
+          <div class="text-xs font-semibold uppercase tracking-wide text-[#767676]">Total Customers</div>
+          <div id="kpi-customers" class="text-3xl font-bold text-[#002C52] mt-1">5,881</div>
+          <div id="kpi-customers-sub" class="text-xs text-[#767676] mt-1">Exact unique customers</div>
+        </div>
+        <div class="kpi-card accent p-5">
+          <div class="text-xs font-semibold uppercase tracking-wide text-[#767676]">Total Revenue</div>
+          <div id="kpi-revenue" class="text-3xl font-bold text-[#002C52] mt-1">&pound;17.37M</div>
+          <div id="kpi-revenue-sub" class="text-xs text-[#767676] mt-1">36,976 orders</div>
+        </div>
+        <div class="kpi-card p-5">
+          <div class="text-xs font-semibold uppercase tracking-wide text-[#767676]">Churned % (90d)</div>
+          <div id="kpi-churn" class="text-3xl font-bold text-[#002C52] mt-1">50.86%</div>
+          <div id="kpi-churn-sub" class="text-xs text-[#767676] mt-1">2,991 churned customers</div>
+        </div>
+        <div class="kpi-card accent p-5">
+          <div class="text-xs font-semibold uppercase tracking-wide text-[#767676]">Avg Customer Value</div>
+          <div id="kpi-acv" class="text-3xl font-bold text-[#002C52] mt-1">&pound;2,954</div>
+          <div id="kpi-acv-sub" class="text-xs text-[#767676] mt-1">10.53M units sold</div>
+        </div>
+      </div>
+
+      <!-- CHARTS ROW 1 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-[#111111]">Segment Breakdown</h3>
+              <p id="seg-chart-sub" class="text-xs text-[#767676]">Total revenue contribution by customer segment</p>
+            </div>
+            <div class="inline-flex bg-gray-100 p-0.5 rounded-lg text-xs">
+              <button id="toggle-seg-revenue" class="toggle-pill active px-3 py-1 rounded-md">Revenue</button>
+              <button id="toggle-seg-customers" class="toggle-pill px-3 py-1 rounded-md text-[#333333]">Customers</button>
+            </div>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="chart-segment"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-[#111111]">Revenue Trend Over Time</h3>
+              <p id="trend-chart-sub" class="text-xs text-[#767676]">Monthly revenue progression (Q4 gift spikes visible)</p>
+            </div>
+            <div class="inline-flex bg-gray-100 p-0.5 rounded-lg text-xs">
+              <button id="toggle-time-month" class="toggle-pill active px-2.5 py-1 rounded-md">Month</button>
+              <button id="toggle-time-quarter" class="toggle-pill px-2.5 py-1 rounded-md text-[#333333]">Quarter</button>
+              <button id="toggle-time-year" class="toggle-pill px-2.5 py-1 rounded-md text-[#333333]">Year</button>
+            </div>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="chart-trend"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHARTS ROW 2 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card p-5 lg:col-span-2 flex flex-col">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold text-[#111111]">Top 10 Geographic Markets</h3>
+            <p class="text-xs text-[#767676]">Ranked by filtered revenue (&pound;)</p>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="chart-country"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-5 flex flex-col">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold text-[#111111]">Active vs. Churned Mix</h3>
+            <p class="text-xs text-[#767676]">Revenue share by 90-day churn status</p>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="chart-churn-mix"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 3: RFM ANALYSIS ==================== -->
+    <section id="page-rfm" class="hidden space-y-5">
+      <!-- SEGMENT FILTER PILLS & SEARCH -->
+      <div class="card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5" id="rfm-segment-pills"></div>
+        <input id="rfm-search" type="text" placeholder="Search segment or action..." class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-[#0058A3]" />
+      </div>
+
+      <!-- SEGMENT PERFORMANCE SUMMARY TABLE -->
+      <div class="card overflow-hidden">
+        <div class="px-5 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-[#111111]">RFM Segment Performance Summary</h3>
+            <p class="text-xs text-[#767676]">Exact unique customer metrics from <code class="bg-gray-100 px-1 rounded">rfm_summary.csv</code>. Click column headers to sort.</p>
+          </div>
+          <span class="text-xs font-semibold bg-[#E8F1FA] text-[#0058A3] px-2.5 py-1 rounded-full">5,881 Total Customers</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead class="bg-[#0058A3] text-white text-xs uppercase tracking-wider">
+              <tr>
+                <th class="sortable px-4 py-3" data-sort="segment">Segment</th>
+                <th class="sortable px-3 py-3 text-right" data-sort="customers">Customers</th>
+                <th class="sortable px-3 py-3 text-right" data-sort="custShare">% Cust</th>
+                <th class="sortable px-3 py-3 text-right" data-sort="revenue">Total Revenue</th>
+                <th class="sortable px-3 py-3 text-right" data-sort="revShare">% Rev</th>
+                <th class="sortable px-3 py-3 text-right" data-sort="avgValue">Avg Value</th>
+                <th class="sortable px-3 py-3 text-right" data-sort="avgRecency">Avg R (d)</th>
+                <th class="sortable px-3 py-3 text-right" data-sort="avgFrequency">Avg F</th>
+                <th class="sortable px-3 py-3 text-right" data-sort="avgR">R</th>
+                <th class="sortable px-3 py-3 text-right" data-sort="avgF">F</th>
+                <th class="sortable px-3 py-3 text-right" data-sort="avgM">M</th>
+                <th class="sortable px-3 py-3 text-right" data-sort="churnPct">Churn %</th>
+                <th class="px-4 py-3">Recommended Action</th>
+              </tr>
+            </thead>
+            <tbody id="rfm-table-body" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- RFM CHARTS ROW -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-5 flex flex-col">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold text-[#111111]">Average Customer Value by Segment</h3>
+            <p class="text-xs text-[#767676]">Mean lifetime spend per unique customer (&pound;)</p>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="chart-rfm-acv"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-5 flex flex-col">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold text-[#111111]">Monthly Churned-Customer Revenue Share (%)</h3>
+            <p class="text-xs text-[#767676]">Share of each month's active customers now flagged as churned (&gt; 90d)</p>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="chart-rfm-churn-trend"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- BUBBLE MATRIX -->
+      <div class="card p-5 flex flex-col">
+        <div class="mb-3">
+          <h3 class="text-sm font-bold text-[#111111]">RFM Portfolio Matrix (Recency vs. Frequency)</h3>
+          <p class="text-xs text-[#767676]">Bubble size scales with total segment revenue. Top-left = highest value &amp; most active.</p>
+        </div>
+        <div class="relative h-80 w-full">
+          <canvas id="chart-rfm-bubble"></canvas>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-gray-200 py-4 mt-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-[#767676]">
+      <span>IKEA Gifting &mdash; Customer Analytics &amp; RFM Segmentation (Interactive Portfolio Dashboard)</span>
+      <span>Theme: Scandi Blue Yellow &bull; Data: Online Retail II (UCI)</span>
+    </div>
+  </footer>
+
+  <script>
+    // Embedded grounded dataset extracted directly from dashboard_summary.csv & rfm_summary.csv
+    const DATA = {"dash":[["2009-12","Australia","Loyal",0,196.1,1,1,100],["2009-12","Australia","Loyal",1,75.0,1,1,60],["2009-12","Austria","Champions",0,1429.83,1,1,309],["2009-12","Austria","Lost",1,568.51,1,1,255],["2009-12","Belgium","Champions",0,447.6,3,2,153],["2009-12","Channel Islands","Lost",1,989.18,1,1,439],["2009-12","Cyprus","Champions",0,838.89,2,1,609],["2009-12","Cyprus","Lost",1,1066.36,1,1,446],["2009-12","Cyprus","Loyal",0,1636.43,1,1,517],["2009-12","Denmark","At Risk",1,429.66,1,1,94],["2009-12","Denmark","Loyal",0,1008.0,1,1,480],["2009-12","EIRE","Champions",0,18170.46,16,2,8615],["2009-12","Finland","Champions",0,549.08,1,1,134],["2009-12","France","Champions",0,6521.69,13,10,3688],["2009-12","Germany","Champions",0,8569.75,16,8,4156],["2009-12","Germany","Lost",1,929.92,1,1,484],["2009-12","Germany","Loyal",0,330.6,1,1,134],["2009-12","Greece","At Risk",1,610.95,1,1,441],["2009-12","Italy","Loyal",0,422.35,1,1,157],["2009-12","Netherlands","Champions",0,15204.73,6,2,10822],["2009-12","Norway","Lost",1,485.31,1,1,182],["2009-12","Poland","Champions",0,371.82,1,1,266],["2009-12","Portugal","At Risk",1,366.9,1,1,172],["2009-12","Portugal","Loyal",1,2454.68,1,1,1403],["2009-12","Spain","Champions",0,7514.3,4,3,2775],["2009-12","Spain","Loyal",1,435.88,1,1,504],["2009-12","Sweden","Lost",1,285.3,1,1,174],["2009-12","Switzerland","Champions",0,589.4,1,1,220],["2009-12","USA","Lost",1,141.0,1,1,1],["2009-12","United Arab Emirates","Lost",1,517.7,1,1,520],["2009-12","United Kingdom","At Risk",1,102474.55,284,189,51967],["2009-12","United Kingdom","Champions",0,409609.91,779,425,246468],["2009-12","United Kingdom","Lost",1,30623.21,118,115,17447],["2009-12","United Kingdom","Loyal",0,37468.16,135,106,27761],["2009-12","United Kingdom","Loyal",1,29518.55,109,65,16206],["2009-12","United Kingdom","Needs Attention",1,135.0,1,1,44],["2009-12","United Kingdom","New",0,517.25,3,3,505],["2010-01","Belgium","At Risk",1,109.2,1,1,45],["2010-01","Belgium","Champions",0,1524.82,3,2,682],["2010-01","Channel Islands","At Risk",1,838.75,1,1,193],["2010-01","Cyprus","Lost",1,76.52,1,1,32],["2010-01","Denmark","At Risk",1,6989.4,1,1,63302],["2010-01","Denmark","Champions",0,881.2,1,1,452],["2010-01","EIRE","At Risk",1,201.56,1,1,1],["2010-01","EIRE","Champions",0,63532.25,27,2,30471],["2010-01","EIRE","Lost",1,107.14,1,1,1],["2010-01","EIRE","Loyal",1,1190.46,1,1,334],["2010-01","Finland","Champions",0,738.18,1,1,262],["2010-01","Finland","Lost",1,63.24,1,1,1],["2010-01","France","Champions",0,8408.9,11,8,5312],["2010-01","France","Lost",1,56.73,1,1,1],["2010-01","Germany","At Risk",1,1579.72,1,1,818],["2010-01","Germany","Champions",0,6912.47,13,6,3136],["2010-01","Germany","Loyal",0,557.53,1,1,342],["2010-01","Germany","Loyal",1,1704.41,5,4,951],["2010-01","Germany","New",0,1807.98,1,1,1074],["2010-01","Greece","At Risk",1,4798.35,3,2,1573],["2010-01","Italy","Champions",0,39.67,1,1,1],["2010-01","Japan","At Risk",1,2.95,1,1,1],["2010-01","Netherlands","At Risk",1,244.2,1,1,181],["2010-01","Netherlands","Champions",0,28897.32,4,1,20334],["2010-01","Netherlands","Loyal",0,89.25,1,1,16],["2010-01","Nigeria","Lost",1,27.82,1,1,1],["2010-01","Portugal","Lost",1,117.72,1,1,1],["2010-01","Spain","Champions",0,1420.39,3,2,754],["2010-01","Spain","Lost",1,227.75,3,3,3],["2010-01","Spain","Loyal",1,2531.45,3,1,436],["2010-01","Sweden","Champions",0,1680.15,3,2,1537],["2010-01","USA","At Risk",1,2289.59,5,2,1344],["2010-01","United Kingdom","At Risk",1,78343.95,224,156,44953],["2010-01","United Kingdom","Champions",0,263938.76,467,314,149790],["2010-01","United Kingdom","Lost",1,20699.86,64,64,9687],["2010-01","United Kingdom","Loyal",0,22396.84,66,61,11277],["2010-01","United Kingdom","Loyal",1,28222.79,80,63,19688],["2010-01","United Kingdom","Needs Attention",1,1351.03,4,4,667],["2010-01","United Kingdom","New",0,167.27,1,1,92],["2010-01","Unspecified","Lost",1,211.95,1,1,95],["2010-01","Unspecified","Loyal",1,823.15,1,1,287],["2010-02","Australia","At Risk",1,164.85,1,1,67],["2010-02","Australia","Lost",1,202.56,1,1,132],["2010-02","Australia","Loyal",1,662.25,1,1,425],["2010-02","Austria","At Risk",1,437.9,1,1,208],["2010-02","Austria","Champions",0,680.96,2,2,272],["2010-02","Belgium","At Risk",1,191.7,1,1,87],["2010-02","Belgium","Champions",0,3017.3,2,1,617],["2010-02","Cyprus","Champions",0,750.49,2,1,294],["2010-02","Denmark","At Risk",1,19809.9,2,1,93230],["2010-02","EIRE","Champions",0,19466.03,16,2,10803],["2010-02","EIRE","Loyal",1,740.43,1,1,446],["2010-02","France","Champions",0,8833.46,16,11,4921],["2010-02","France","Lost",1,190.7,1,1,75],["2010-02","Germany","At Risk",1,168.8,1,1,75],["2010-02","Germany","Champions",0,7293.72,22,13,3956],["2010-02","Germany","Lost",1,1465.53,3,3,715],["2010-02","Germany","Loyal",1,196.2,1,1,43],["2010-02","Japan","At Risk",1,34.06,1,1,19],["2010-02","Japan","Lost",1,159.66,1,1,98],["2010-02","Malta","Loyal",1,1636.38,2,1,606],["2010-02","Netherlands","At Risk",1,266.5,1,1,88],["2010-02","Netherlands","Champions",0,16988.89,7,1,9795],["2010-02","Portugal","At Risk",1,403.33,2,1,199],["2010-02","Portugal","Lost",1,55.5,1,1,46],["2010-02","RSA","Lost",1,931.43,1,1,591],["2010-02","Spain","Champions",0,537.04,3,2,259],["2010-02","Spain","Loyal",1,17.0,1,1,20],["2010-02","Sweden","At Risk",1,6437.76,5,1,7152],["2010-02","Sweden","Champions",0,1764.82,2,2,1345],["2010-02","Switzerland","Champions",0,477.68,1,1,306],["2010-02","United Arab Emirates","At Risk",1,1310.3,1,1,798],["2010-02","United Kingdom","At Risk",1,69329.79,206,160,40548],["2010-02","United Kingdom","Champions",0,240884.73,504,299,137604],["2010-02","United Kingdom","Lost",1,29336.08,87,87,16619],["2010-02","United Kingdom","Loyal",0,38345.9,122,101,20621],["2010-02","United Kingdom","Loyal",1,27831.5,83,67,17248],["2010-02","United Kingdom","Needs Attention",1,3537.82,1,1,1543],["2010-03","Australia","Champions",0,394.59,1,1,167],["2010-03","Australia","Loyal",0,34.8,1,1,24],["2010-03","Austria","At Risk",1,673.47,2,2,320],["2010-03","Austria","Champions",0,251.66,3,2,81],["2010-03","Belgium","Champions",0,678.54,2,2,262],["2010-03","Belgium","Loyal",1,205.98,1,1,219],["2010-03","Channel Islands","Lost",1,1065.12,1,1,996],["2010-03","Cyprus","Champions",0,683.34,2,1,168],["2010-03","Cyprus","Lost",1,1417.94,2,2,626],["2010-03","Cyprus","Loyal",0,777.91,1,1,261],["2010-03","Denmark","At Risk",1,6866.3,1,1,63974],["2010-03","Denmark","Loyal",0,728.88,1,1,328],["2010-03","EIRE","Champions",0,22207.01,26,2,14294],["2010-03","EIRE","Loyal",1,782.45,1,1,503],["2010-03","France","At Risk",1,566.43,1,1,285],["2010-03","France","Champions",0,7960.41,14,10,4220],["2010-03","France","Lost",1,110.95,1,1,36],["2010-03","Germany","At Risk",1,344.1,1,1,116],["2010-03","Germany","Champions",0,13372.78,18,10,6765],["2010-03","Germany","Lost",1,593.62,3,3,368],["2010-03","Germany","Loyal",0,2281.53,5,4,1569],["2010-03","Germany","Loyal",1,106.05,1,1,65],["2010-03","Greece","At Risk",1,522.73,1,1,259],["2010-03","Italy","Champions",0,154.14,1,1,99],["2010-03","Italy","Lost",1,580.08,1,1,400],["2010-03","Japan","At Risk",1,110.4,1,1,48],["2010-03","Netherlands","At Risk",1,572.04,4,2,240],["2010-03","Netherlands","Champions",0,23494.94,10,1,16240],["2010-03","Netherlands","Lost",1,381.0,1,1,182],["2010-03","Norway","Lost",1,13916.34,2,1,2],["2010-03","Poland","Champions",0,318.86,1,1,194],["2010-03","Portugal","Loyal",1,2519.05,2,2,1349],["2010-03","Spain","Champions",0,831.74,2,1,432],["2010-03","Spain","Lost",1,410.13,3,2,383],["2010-03","Spain","Loyal",1,429.9,1,1,225],["2010-03","Sweden","At Risk",1,253.58,1,1,145],["2010-03","Sweden","Champions",0,453.4,2,1,187],["2010-03","Sweden","Lost",1,357.4,1,1,130],["2010-03","Sweden","New",0,249.8,1,1,86],["2010-03","Switzerland","Champions",0,607.68,2,1,252],["2010-03","Switzerland","Loyal",1,343.94,1,1,202],["2010-03","United Arab Emirates","Lost",1,1201.52,1,1,1359],["2010-03","United Kingdom","At Risk",1,117317.77,318,220,65610],["2010-03","United Kingdom","Champions",0,337189.01,699,431,242035],["2010-03","United Kingdom","Lost",1,46858.48,124,122,19867],["2010-03","United Kingdom","Loyal",0,46118.58,129,107,28585],["2010-03","United Kingdom","Loyal",1,38349.02,120,98,27103],["2010-03","United Kingdom","Needs Attention",0,429.49,2,2,221],["2010-03","United Kingdom","Needs Attention",1,519.02,2,2,390],["2010-03","United Kingdom","New",0,384.57,2,2,229],["2010-04","Australia","Lost",1,234.75,1,1,73],["2010-04","Australia","Loyal",1,396.2,1,1,487],["2010-04","Austria","Loyal",0,1388.54,1,1,798],["2010-04","Belgium","At Risk",1,313.65,1,1,168],["2010-04","Belgium","Champions",0,1371.2,2,2,865],["2010-04","Belgium","Loyal",0,885.54,1,1,412],["2010-04","Channel Islands","Loyal",1,926.82,1,1,367],["2010-04","Cyprus","Champions",0,1151.7,2,1,459],["2010-04","Denmark","Champions",0,748.0,1,1,576],["2010-04","EIRE","Champions",0,19500.2,15,2,11334],["2010-04","EIRE","Loyal",1,1167.88,1,1,628],["2010-04","Finland","Champions",0,926.23,2,1,477],["2010-04","Finland","Loyal",0,328.9,1,1,172],["2010-04","France","Champions",0,4980.83,8,6,2825],["2010-04","France","Lost",1,211.15,1,1,60],["2010-04","France","Loyal",1,2213.2,1,1,1100],["2010-04","Germany","At Risk",1,1384.46,2,2,739],["2010-04","Germany","Champions",0,15144.13,21,12,7712],["2010-04","Germany","Lost",1,3751.98,3,3,2033],["2010-04","Germany","Loyal",0,1514.35,4,4,1028],["2010-04","Germany","Loyal",1,1888.31,1,1,1046],["2010-04","Greece","Loyal",1,277.93,1,1,94],["2010-04","Italy","Champions",0,457.33,1,1,417],["2010-04","Italy","Loyal",0,1068.52,1,1,473],["2010-04","Netherlands","At Risk",1,1985.77,4,4,1169],["2010-04","Netherlands","Champions",0,3837.11,4,2,3166],["2010-04","Netherlands","Lost",1,1065.9,2,2,609],["2010-04","Portugal","Loyal",1,85.54,1,1,46],["2010-04","Singapore","Champions",0,1252.95,1,1,509],["2010-04","Spain","Champions",0,379.62,1,1,232],["2010-04","Spain","Lost",1,454.36,1,1,258],["2010-04","Sweden","At Risk",1,13696.88,14,1,13806],["2010-04","Sweden","Champions",0,4001.24,2,2,4842],["2010-04","Switzerland","At Risk",1,1210.96,1,1,835],["2010-04","Switzerland","Champions",0,728.8,1,1,366],["2010-04","United Kingdom","At Risk",1,102529.05,272,190,58663],["2010-04","United Kingdom","Champions",0,280298.81,613,391,162573],["2010-04","United Kingdom","Lost",1,29254.5,88,86,17855],["2010-04","United Kingdom","Loyal",0,40025.2,124,106,23062],["2010-04","United Kingdom","Loyal",1,48539.59,124,102,28093],["2010-04","United Kingdom","New",0,151.4,1,1,24],["2010-04","Unspecified","Loyal",1,252.52,1,1,153],["2010-05","Australia","At Risk",1,398.18,1,1,185],["2010-05","Australia","Champions",0,914.52,3,2,480],["2010-05","Australia","Loyal",1,1058.45,2,1,2],["2010-05","Austria","Champions",0,622.04,1,1,655],["2010-05","Bahrain","Lost",1,488.21,1,1,303],["2010-05","Belgium","At Risk",1,98.15,1,1,38],["2010-05","Channel Islands","At Risk",1,782.8,1,1,146],["2010-05","Channel Islands","Champions",0,1194.48,2,1,584],["2010-05","Channel Islands","Lost",1,2322.43,2,1,1369],["2010-05","Channel Islands","Loyal",1,1078.81,1,1,304],["2010-05","Cyprus","Loyal",0,515.61,1,1,144],["2010-05","EIRE","Champions",0,18430.91,18,2,9401],["2010-05","Finland","At Risk",1,837.11,1,1,370],["2010-05","France","Champions",0,13866.95,15,13,8701],["2010-05","France","Loyal",1,45.6,1,1,120],["2010-05","Germany","Champions",0,6981.62,12,9,2916],["2010-05","Germany","Lost",1,1425.24,3,3,1020],["2010-05","Germany","Loyal",0,305.2,1,1,82],["2010-05","Germany","Loyal",1,396.3,1,1,228],["2010-05","Greece","At Risk",1,2476.22,2,2,806],["2010-05","Italy","At Risk",1,1228.95,2,1,706],["2010-05","Italy","Lost",1,944.5,1,1,335],["2010-05","Italy","Loyal",0,200.0,1,1,1],["2010-05","Netherlands","At Risk",1,2444.86,3,3,1854],["2010-05","Netherlands","Champions",0,19197.42,4,2,12521],["2010-05","Netherlands","Loyal",1,774.25,1,1,535],["2010-05","Portugal","Lost",1,124.25,1,1,109],["2010-05","Portugal","Loyal",1,632.95,1,1,107],["2010-05","Spain","Champions",0,1189.33,3,1,575],["2010-05","Spain","Lost",1,1126.0,1,1,561],["2010-05","Spain","Loyal",1,539.25,1,1,362],["2010-05","Sweden","At Risk",1,3556.76,10,1,6084],["2010-05","Switzerland","At Risk",1,595.17,1,1,315],["2010-05","Switzerland","Loyal",0,6802.48,1,1,4402],["2010-05","Switzerland","Loyal",1,1019.81,3,2,443],["2010-05","Switzerland","Needs Attention",1,1407.7,1,1,787],["2010-05","USA","At Risk",1,416.31,2,1,413],["2010-05","United Kingdom","At Risk",1,78839.45,243,188,49832],["2010-05","United Kingdom","Champions",0,299570.69,654,399,193351],["2010-05","United Kingdom","Lost",1,33511.92,95,92,30020],["2010-05","United Kingdom","Loyal",0,44595.44,140,109,27198],["2010-05","United Kingdom","Loyal",1,40180.22,125,100,23971],["2010-05","United Kingdom","Needs Attention",0,323.8,1,1,532],["2010-05","United Kingdom","Needs Attention",1,1846.3,5,5,691],["2010-05","United Kingdom","New",0,2526.74,7,7,1401],["2010-06","Australia","Champions",0,2768.24,2,2,1858],["2010-06","Australia","Loyal",1,446.54,1,1,422],["2010-06","Austria","Champions",0,268.1,1,1,281],["2010-06","Belgium","Champions",0,2943.6,4,2,1053],["2010-06","Belgium","Lost",1,489.26,1,1,372],["2010-06","Belgium","Loyal",0,367.48,1,1,163],["2010-06","Channel Islands","Loyal",1,845.0,1,1,500],["2010-06","Cyprus","Champions",0,489.8,1,1,100],["2010-06","Denmark","Champions",0,1407.36,2,1,750],["2010-06","Denmark","Loyal",0,1288.15,2,2,1137],["2010-06","EIRE","Champions",0,22934.34,24,2,12306],["2010-06","Finland","Champions",0,534.14,1,1,242],["2010-06","France","At Risk",1,147.4,1,1,92],["2010-06","France","Champions",0,7791.42,18,13,4903],["2010-06","France","Lost",1,520.88,2,2,293],["2010-06","France","Loyal",0,697.84,1,1,420],["2010-06","France","Loyal",1,15.0,1,1,1],["2010-06","Germany","At Risk",1,381.2,1,1,196],["2010-06","Germany","Champions",0,13205.85,21,12,7800],["2010-06","Germany","Loyal",0,1403.18,4,2,968],["2010-06","Germany","Loyal",1,678.2,1,1,350],["2010-06","Greece","At Risk",1,302.4,1,1,120],["2010-06","Italy","Champions",0,254.7,1,1,133],["2010-06","Italy","Lost",1,12.75,1,1,1],["2010-06","Japan","Lost",1,594.68,2,2,428],["2010-06","Netherlands","At Risk",1,161.1,1,1,75],["2010-06","Netherlands","Champions",0,23618.02,5,1,15468],["2010-06","Netherlands","Lost",1,98.7,1,1,53],["2010-06","Netherlands","Loyal",1,346.69,1,1,165],["2010-06","Poland","Champions",0,556.16,1,1,282],["2010-06","Portugal","At Risk",1,421.55,1,1,150],["2010-06","Portugal","Lost",1,426.47,1,1,177],["2010-06","Portugal","Loyal",0,1230.33,1,1,582],["2010-06","Portugal","Loyal",1,1590.11,1,1,723],["2010-06","Spain","Champions",0,2332.2,2,2,884],["2010-06","Sweden","Champions",0,206.2,1,1,53],["2010-06","Sweden","Lost",1,708.1,1,1,414],["2010-06","Switzerland","Champions",0,2151.27,1,1,1786],["2010-06","Switzerland","Loyal",0,211.2,1,1,96],["2010-06","Thailand","Lost",1,1956.84,1,1,2028],["2010-06","USA","Lost",1,896.07,4,2,551],["2010-06","United Kingdom","At Risk",1,98761.81,262,189,60480],["2010-06","United Kingdom","Champions",0,309096.02,721,459,197775],["2010-06","United Kingdom","Lost",1,24983.69,99,95,13856],["2010-06","United Kingdom","Loyal",0,58330.26,144,111,29306],["2010-06","United Kingdom","Loyal",1,44018.58,140,103,27852],["2010-06","United Kingdom","Needs Attention",0,454.66,1,1,178],["2010-06","United Kingdom","Needs Attention",1,1994.27,5,5,1605],["2010-06","United Kingdom","New",0,1033.32,5,5,452],["2010-07","Australia","Champions",0,686.12,3,2,224],["2010-07","Belgium","At Risk",1,562.73,2,2,253],["2010-07","Belgium","Champions",0,1018.03,4,3,610],["2010-07","Belgium","Loyal",1,333.47,1,1,530],["2010-07","Denmark","New",0,591.66,1,1,164],["2010-07","EIRE","Champions",0,30757.03,21,2,12998],["2010-07","EIRE","Loyal",1,1230.2,1,1,702],["2010-07","Finland","Champions",0,639.08,1,1,158],["2010-07","Finland","Lost",1,317.15,1,1,204],["2010-07","France","At Risk",1,259.9,1,1,132],["2010-07","France","Champions",0,6880.0,12,10,3630],["2010-07","France","Lost",1,4052.3,3,2,160],["2010-07","France","Loyal",0,206.95,1,1,112],["2010-07","Germany","At Risk",1,1511.37,1,1,1173],["2010-07","Germany","Champions",0,13446.21,16,13,8649],["2010-07","Germany","Lost",1,1538.83,3,3,812],["2010-07","Germany","Loyal",0,441.81,1,1,204],["2010-07","Germany","Loyal",1,3336.07,5,3,2262],["2010-07","Israel","Loyal",1,1950.98,1,1,762],["2010-07","Japan","At Risk",1,1253.3,3,1,726],["2010-07","Lithuania","At Risk",1,1706.23,1,1,971],["2010-07","Netherlands","At Risk",1,1018.0,5,4,625],["2010-07","Netherlands","Champions",0,4244.11,3,2,2668],["2010-07","Netherlands","Lost",1,178.28,1,1,100],["2010-07","Netherlands","Loyal",0,92.25,1,1,16],["2010-07","Poland","Champions",0,374.75,1,1,143],["2010-07","Portugal","Champions",0,288.1,1,1,72],["2010-07","Spain","At Risk",1,175.78,1,1,175],["2010-07","Spain","Champions",0,881.23,1,1,602],["2010-07","Spain","Loyal",0,77.8,1,1,29],["2010-07","Sweden","Champions",0,1518.96,1,1,2008],["2010-07","Sweden","Lost",1,1071.82,1,1,505],["2010-07","Switzerland","At Risk",1,320.38,1,1,130],["2010-07","Switzerland","Loyal",0,101.88,1,1,12],["2010-07","Switzerland","Loyal",1,321.73,3,1,365],["2010-07","Thailand","Lost",1,1113.7,1,1,524],["2010-07","USA","At Risk",1,508.1,1,1,134],["2010-07","United Kingdom","At Risk",1,82477.32,242,162,45727],["2010-07","United Kingdom","Champions",0,319184.03,702,431,176256],["2010-07","United Kingdom","Lost",1,15490.52,73,73,8473],["2010-07","United Kingdom","Loyal",0,36661.53,119,93,20482],["2010-07","United Kingdom","Loyal",1,47484.77,132,93,28149],["2010-07","United Kingdom","Needs Attention",0,304.97,1,1,213],["2010-07","United Kingdom","Needs Attention",1,247.9,2,2,238],["2010-07","United Kingdom","New",0,498.96,1,1,280],["2010-07","Unspecified","Loyal",1,2379.88,2,1,1276],["2010-08","Australia","Champions",0,176.0,1,1,88],["2010-08","Austria","Loyal",0,1043.15,1,1,689],["2010-08","Belgium","At Risk",1,325.4,1,1,221],["2010-08","Belgium","Champions",0,1388.22,2,2,733],["2010-08","Channel Islands","Loyal",1,1363.14,2,2,662],["2010-08","Denmark","Champions",0,298.8,1,1,82],["2010-08","Denmark","Loyal",0,2344.23,2,2,1438],["2010-08","EIRE","Champions",0,22010.56,22,2,13924],["2010-08","EIRE","Loyal",1,908.8,1,1,586],["2010-08","France","At Risk",1,251.02,2,2,151],["2010-08","France","Champions",0,16319.3,8,8,89763],["2010-08","Germany","At Risk",1,360.8,1,1,241],["2010-08","Germany","Champions",0,8602.42,20,12,4364],["2010-08","Germany","Loyal",0,594.2,2,2,456],["2010-08","Germany","Needs Attention",0,385.7,1,1,212],["2010-08","Greece","At Risk",1,721.71,1,1,561],["2010-08","Malta","Loyal",1,3737.12,2,1,943],["2010-08","Netherlands","At Risk",1,1125.03,3,2,691],["2010-08","Netherlands","Champions",0,23273.08,5,1,16167],["2010-08","Netherlands","Lost",1,147.09,1,1,170],["2010-08","Netherlands","Loyal",1,483.49,1,1,639],["2010-08","Nigeria","Lost",1,112.57,1,1,102],["2010-08","Norway","Champions",0,152.4,1,1,508],["2010-08","Poland","Champions",0,527.44,1,1,320],["2010-08","Portugal","At Risk",1,180.92,1,1,85],["2010-08","Portugal","Lost",1,282.3,1,1,104],["2010-08","Spain","Champions",0,1034.48,3,2,396],["2010-08","Spain","Lost",1,117.09,1,1,169],["2010-08","Spain","Loyal",1,148.42,1,1,110],["2010-08","Sweden","Champions",0,564.03,3,1,424],["2010-08","Sweden","Lost",1,2138.91,2,1,1403],["2010-08","Switzerland","At Risk",1,949.62,1,1,378],["2010-08","Switzerland","Champions",0,722.82,1,1,400],["2010-08","Switzerland","Loyal",0,380.61,1,1,284],["2010-08","United Arab Emirates","At Risk",1,2047.28,1,1,1364],["2010-08","United Kingdom","At Risk",1,59666.17,193,160,39956],["2010-08","United Kingdom","Champions",0,323637.72,673,416,186184],["2010-08","United Kingdom","Lost",1,21979.12,79,74,14601],["2010-08","United Kingdom","Loyal",0,36443.88,95,79,28369],["2010-08","United Kingdom","Loyal",1,62417.52,147,114,42835],["2010-08","United Kingdom","Needs Attention",0,1096.21,2,2,771],["2010-08","United Kingdom","Needs Attention",1,479.74,2,2,252],["2010-08","United Kingdom","New",0,749.68,2,2,360],["2010-08","West Indies","Lost",1,536.41,1,1,395],["2010-09","Australia","Champions",0,785.83,2,2,293],["2010-09","Austria","At Risk",1,1649.48,4,2,1141],["2010-09","Austria","Lost",1,290.69,1,1,76],["2010-09","Belgium","At Risk",1,264.4,2,2,141],["2010-09","Belgium","Champions",0,599.86,2,2,340],["2010-09","Belgium","Lost",1,326.65,1,1,170],["2010-09","Brazil","Lost",1,268.27,1,1,189],["2010-09","Channel Islands","At Risk",1,2520.9,5,2,967],["2010-09","Channel Islands","Champions",0,1735.41,1,1,1077],["2010-09","Channel Islands","Lost",1,919.7,1,1,645],["2010-09","Channel Islands","Loyal",0,980.33,2,1,652],["2010-09","Cyprus","At Risk",1,127.05,1,1,44],["2010-09","Cyprus","Champions",0,382.99,1,1,158],["2010-09","Cyprus","Loyal",0,483.14,1,1,291],["2010-09","Denmark","Champions",0,1725.25,3,2,1307],["2010-09","EIRE","Champions",0,36322.78,34,2,19815],["2010-09","Finland","Champions",0,642.52,1,1,390],["2010-09","Finland","Loyal",0,222.16,1,1,373],["2010-09","France","Champions",0,14028.31,24,14,6722],["2010-09","France","Lost",1,281.02,1,1,157],["2010-09","France","Loyal",1,222.0,1,1,81],["2010-09","Germany","At Risk",1,256.99,1,1,150],["2010-09","Germany","Champions",0,15595.44,27,16,7659],["2010-09","Germany","Loyal",0,1216.14,2,2,1182],["2010-09","Germany","Loyal",1,640.11,2,2,255],["2010-09","Greece","At Risk",1,780.06,1,1,146],["2010-09","Italy","Champions",0,368.7,1,1,386],["2010-09","Italy","Loyal",0,1011.86,1,1,688],["2010-09","Japan","Lost",1,1895.0,1,1,1100],["2010-09","Korea","Lost",1,168.69,1,1,102],["2010-09","Netherlands","At Risk",1,145.2,2,2,54],["2010-09","Netherlands","Champions",0,43376.78,11,3,28347],["2010-09","Netherlands","Lost",1,1130.75,3,2,479],["2010-09","Netherlands","Loyal",1,384.41,3,1,319],["2010-09","Norway","Champions",0,973.69,1,1,619],["2010-09","Poland","Champions",0,349.47,2,2,231],["2010-09","Portugal","Champions",0,611.37,2,1,320],["2010-09","Portugal","Loyal",0,293.05,2,1,134],["2010-09","Portugal","Loyal",1,1095.95,1,1,690],["2010-09","Portugal","Needs Attention",0,964.21,1,1,651],["2010-09","Singapore","Champions",0,2784.82,3,1,1244],["2010-09","Spain","Champions",0,1434.88,2,2,818],["2010-09","Spain","Lost",1,1448.75,2,2,928],["2010-09","Spain","Loyal",1,886.82,2,2,579],["2010-09","Sweden","Champions",0,2737.56,3,2,3310],["2010-09","Sweden","Lost",1,162.0,1,1,216],["2010-09","Switzerland","Champions",0,1483.09,2,1,998],["2010-09","Switzerland","Loyal",0,632.68,1,1,251],["2010-09","Switzerland","Loyal",1,358.67,1,1,107],["2010-09","United Kingdom","At Risk",1,104005.9,243,173,55347],["2010-09","United Kingdom","Champions",0,405978.19,817,483,239211],["2010-09","United Kingdom","Lost",1,48987.11,114,110,108467],["2010-09","United Kingdom","Loyal",0,68670.05,191,159,45665],["2010-09","United Kingdom","Loyal",1,44746.83,134,107,26748],["2010-09","United Kingdom","Needs Attention",0,5518.06,12,12,3495],["2010-09","United Kingdom","Needs Attention",1,109.47,1,1,91],["2010-09","United Kingdom","New",0,1054.31,3,3,534],["2010-09","Unspecified","Loyal",1,1978.15,2,2,1256],["2010-10","Australia","Champions",0,626.73,3,2,351],["2010-10","Australia","Lost",1,696.09,3,3,363],["2010-10","Australia","Loyal",0,303.8,1,1,144],["2010-10","Australia","Loyal",1,1362.53,2,2,1023],["2010-10","Austria","At Risk",1,378.95,2,2,129],["2010-10","Austria","Loyal",0,857.75,2,1,222],["2010-10","Bahrain","Lost",1,317.76,1,1,192],["2010-10","Belgium","Champions",0,1009.92,3,2,384],["2010-10","Belgium","Lost",1,65.3,1,1,35],["2010-10","Belgium","Loyal",0,400.5,1,1,245],["2010-10","Canada","Lost",1,834.89,1,1,671],["2010-10","Channel Islands","At Risk",1,1404.75,2,1,243],["2010-10","Channel Islands","Lost",1,1616.44,1,1,856],["2010-10","Channel Islands","Loyal",1,1320.0,1,1,800],["2010-10","Cyprus","Champions",0,551.33,1,1,253],["2010-10","Denmark","Champions",0,90.0,1,1,5],["2010-10","Denmark","Loyal",0,358.6,1,1,164],["2010-10","EIRE","Champions",0,43929.86,43,2,17302],["2010-10","Finland","At Risk",1,631.93,1,1,315],["2010-10","Finland","Lost",1,534.76,1,1,360],["2010-10","France","At Risk",1,230.91,2,2,124],["2010-10","France","Champions",0,12967.73,22,16,8410],["2010-10","France","Lost",1,261.35,1,1,80],["2010-10","France","Loyal",0,1108.28,2,2,897],["2010-10","France","Loyal",1,639.3,1,1,410],["2010-10","Germany","At Risk",1,945.87,3,3,653],["2010-10","Germany","Champions",0,16678.41,25,17,8364],["2010-10","Germany","Lost",1,735.16,2,2,404],["2010-10","Germany","Loyal",0,1644.03,4,4,1216],["2010-10","Germany","Loyal",1,1070.25,3,3,957],["2010-10","Germany","New",0,426.26,1,1,236],["2010-10","Greece","Lost",1,3084.02,1,1,1753],["2010-10","Iceland","Champions",0,611.53,1,1,509],["2010-10","Italy","At Risk",1,1294.96,2,2,659],["2010-10","Italy","Champions",0,679.15,1,1,248],["2010-10","Italy","Lost",1,1204.44,2,2,437],["2010-10","Italy","Loyal",0,2029.67,2,2,772],["2010-10","Japan","Loyal",0,1533.89,1,1,3199],["2010-10","Netherlands","Champions",0,16600.4,10,2,17303],["2010-10","Netherlands","Lost",1,266.93,1,1,140],["2010-10","Netherlands","Loyal",0,398.52,1,1,249],["2010-10","Portugal","At Risk",1,282.95,1,1,98],["2010-10","Portugal","Champions",0,2397.23,3,3,2029],["2010-10","Portugal","Lost",1,298.05,1,1,97],["2010-10","Spain","Champions",0,13038.94,6,4,6323],["2010-10","Spain","Lost",1,322.91,1,1,208],["2010-10","Spain","Loyal",0,402.7,2,2,262],["2010-10","Spain","New",0,301.58,1,1,144],["2010-10","Sweden","At Risk",1,572.69,1,1,285],["2010-10","Sweden","Champions",0,6322.14,4,2,6208],["2010-10","Sweden","Lost",1,2474.58,3,3,1321],["2010-10","Switzerland","Champions",0,1571.74,1,1,593],["2010-10","Switzerland","Lost",1,432.55,1,1,203],["2010-10","Switzerland","Loyal",0,5680.54,2,2,3278],["2010-10","Switzerland","Loyal",1,944.86,2,2,537],["2010-10","USA","Lost",1,132.8,1,1,129],["2010-10","United Arab Emirates","At Risk",1,509.92,2,1,351],["2010-10","United Kingdom","At Risk",1,119858.99,325,250,66140],["2010-10","United Kingdom","Champions",0,539608.94,992,583,305250],["2010-10","United Kingdom","Lost",1,61369.31,198,191,36693],["2010-10","United Kingdom","Loyal",0,90485.77,261,226,52199],["2010-10","United Kingdom","Loyal",1,56955.38,146,110,38444],["2010-10","United Kingdom","Needs Attention",0,1791.14,4,4,1044],["2010-10","United Kingdom","Needs Attention",1,1789.66,5,5,991],["2010-10","United Kingdom","New",0,3863.69,10,10,2593],["2010-11","Australia","At Risk",1,870.3,1,1,362],["2010-11","Australia","Champions",0,16564.88,2,1,12049],["2010-11","Australia","Loyal",0,810.34,2,2,489],["2010-11","Austria","At Risk",1,329.34,1,1,123],["2010-11","Austria","Champions",0,1831.87,3,2,779],["2010-11","Austria","Loyal",0,712.09,1,1,359],["2010-11","Belgium","At Risk",1,155.65,1,1,63],["2010-11","Belgium","Champions",0,1407.34,2,2,852],["2010-11","Belgium","Lost",1,2397.56,2,2,863],["2010-11","Belgium","Loyal",0,978.23,1,1,694],["2010-11","Belgium","Loyal",1,314.2,1,1,271],["2010-11","Canada","Lost",1,381.77,1,1,223],["2010-11","Channel Islands","Champions",0,1343.9,1,1,528],["2010-11","Channel Islands","Lost",1,302.6,1,1,177],["2010-11","Channel Islands","Loyal",0,632.23,1,1,406],["2010-11","Cyprus","At Risk",1,397.6,1,1,208],["2010-11","Denmark","Champions",0,1345.86,1,1,570],["2010-11","Denmark","Loyal",0,2714.1,2,2,1183],["2010-11","EIRE","Champions",0,26675.75,36,2,13026],["2010-11","EIRE","Loyal",1,1041.98,1,1,398],["2010-11","Finland","Loyal",0,414.98,2,1,213],["2010-11","France","At Risk",1,867.94,5,3,484],["2010-11","France","Champions",0,14247.96,27,17,8279],["2010-11","France","Loyal",0,1609.96,3,2,855],["2010-11","France","Loyal",1,2242.88,2,2,1359],["2010-11","Germany","At Risk",1,474.04,2,1,374],["2010-11","Germany","Champions",0,23133.34,34,18,10364],["2010-11","Germany","Loyal",0,6027.59,5,5,4568],["2010-11","Germany","Loyal",1,605.54,2,2,377],["2010-11","Greece","At Risk",1,761.3,1,1,414],["2010-11","Israel","Lost",1,1248.42,1,1,370],["2010-11","Italy","At Risk",1,201.15,1,1,38],["2010-11","Italy","Champions",0,819.6,3,2,555],["2010-11","Italy","Loyal",0,1652.41,2,2,694],["2010-11","Japan","At Risk",1,23.6,3,1,8],["2010-11","Korea","Lost",1,949.82,1,1,598],["2010-11","Lithuania","At Risk",1,1525.39,1,1,683],["2010-11","Netherlands","At Risk",1,559.4,2,2,303],["2010-11","Netherlands","Champions",0,34406.53,19,4,20927],["2010-11","Netherlands","Lost",1,1092.81,1,1,872],["2010-11","Norway","Champions",0,2635.98,3,2,1524],["2010-11","Norway","Lost",1,1993.34,1,1,1450],["2010-11","Poland","Champions",0,821.14,2,2,568],["2010-11","Portugal","At Risk",1,576.15,2,2,273],["2010-11","Portugal","Champions",0,4480.28,5,3,1711],["2010-11","Spain","Champions",0,5191.96,3,2,2631],["2010-11","Spain","Lost",1,180.1,1,1,23],["2010-11","Spain","Loyal",0,241.35,1,1,33],["2010-11","Spain","Loyal",1,236.3,1,1,136],["2010-11","Spain","New",0,276.5,1,1,145],["2010-11","Sweden","Champions",0,749.7,3,1,264],["2010-11","Sweden","Lost",1,1184.21,2,2,518],["2010-11","Switzerland","At Risk",1,587.24,1,1,326],["2010-11","Switzerland","Champions",0,462.95,1,1,238],["2010-11","Switzerland","Lost",1,70.6,1,1,37],["2010-11","Switzerland","Loyal",0,12079.99,2,1,3879],["2010-11","Switzerland","Loyal",1,369.95,1,1,119],["2010-11","USA","At Risk",1,402.6,1,1,234],["2010-11","United Arab Emirates","Loyal",0,1713.69,2,1,465],["2010-11","United Kingdom","At Risk",1,106499.52,326,236,60839],["2010-11","United Kingdom","Champions",0,649633.65,1363,685,358787],["2010-11","United Kingdom","Lost",1,53384.56,198,189,31245],["2010-11","United Kingdom","Loyal",0,99638.53,285,218,61869],["2010-11","United Kingdom","Loyal",1,61452.6,179,136,35186],["2010-11","United Kingdom","Needs Attention",0,603.75,1,1,220],["2010-11","United Kingdom","Needs Attention",1,1602.4,5,5,954],["2010-11","United Kingdom","New",0,5017.8,16,16,3181],["2010-11","Unspecified","Lost",1,300.93,1,1,261],["2010-12","Australia","Champions",0,706.45,2,1,243],["2010-12","Australia","Lost",1,258.9,1,1,214],["2010-12","Austria","Champions",0,277.2,1,1,51],["2010-12","Belgium","Champions",0,1209.19,4,3,1001],["2010-12","Belgium","Loyal",1,600.72,1,1,754],["2010-12","Channel Islands","Lost",1,363.53,1,1,80],["2010-12","Cyprus","Champions",0,1587.07,1,1,916],["2010-12","Denmark","Champions",0,1281.5,1,1,454],["2010-12","EIRE","Champions",0,8060.14,14,2,4879],["2010-12","EIRE","Loyal",1,753.74,1,1,374],["2010-12","Finland","Loyal",0,892.8,1,1,1254],["2010-12","France","At Risk",1,110.4,1,1,88],["2010-12","France","Champions",0,9063.22,17,11,4608],["2010-12","France","Lost",1,262.69,2,2,228],["2010-12","France","Loyal",0,180.0,1,1,65],["2010-12","Germany","Champions",0,13355.34,26,14,5704],["2010-12","Germany","Lost",1,1418.2,2,2,1020],["2010-12","Germany","Loyal",0,303.5,1,1,79],["2010-12","Germany","New",0,128.7,1,1,63],["2010-12","Iceland","Champions",0,711.79,1,1,319],["2010-12","Italy","At Risk",1,427.8,1,1,164],["2010-12","Italy","Lost",1,383.7,1,1,131],["2010-12","Japan","At Risk",1,3794.4,1,1,1488],["2010-12","Japan","Champions",0,3590.59,1,1,2409],["2010-12","Japan","Needs Attention",1,320.08,1,1,196],["2010-12","Lithuania","At Risk",1,1661.06,4,1,652],["2010-12","Netherlands","At Risk",1,192.6,1,1,97],["2010-12","Netherlands","Champions",0,8591.88,2,1,6714],["2010-12","Norway","Champions",0,3787.12,2,1,3582],["2010-12","Poland","Champions",0,248.16,1,1,140],["2010-12","Portugal","At Risk",1,443.75,2,2,196],["2010-12","Portugal","Champions",0,1612.79,2,2,617],["2010-12","Portugal","Lost",1,254.03,1,1,118],["2010-12","Portugal","Loyal",0,129.4,1,1,53],["2010-12","Spain","Champions",0,1501.01,2,2,700],["2010-12","Spain","Lost",1,168.0,1,1,100],["2010-12","Spain","Loyal",0,174.72,1,1,67],["2010-12","Sweden","Champions",0,3834.3,2,1,3954],["2010-12","Switzerland","At Risk",1,1001.52,1,1,604],["2010-12","Switzerland","Champions",0,303.4,1,1,110],["2010-12","United Kingdom","At Risk",1,52311.77,190,126,27191],["2010-12","United Kingdom","Champions",0,372564.82,834,460,193712],["2010-12","United Kingdom","Lost",1,12756.19,47,47,6723],["2010-12","United Kingdom","Loyal",0,26016.3,115,93,15928],["2010-12","United Kingdom","Loyal",1,30114.73,95,79,21616],["2010-12","United Kingdom","Needs Attention",0,383.07,1,1,117],["2010-12","United Kingdom","Needs Attention",1,127.2,1,1,40],["2010-12","United Kingdom","New",0,2203.26,8,8,1250],["2011-01","Australia","Champions",0,7908.96,4,3,5072],["2011-01","Australia","Lost",1,143.0,1,1,140],["2011-01","Australia","Loyal",0,727.25,3,2,319],["2011-01","Australia","Loyal",1,238.5,1,1,113],["2011-01","Belgium","At Risk",1,225.6,1,1,94],["2011-01","Belgium","Champions",0,323.44,1,1,108],["2011-01","Belgium","Loyal",1,651.16,1,1,590],["2011-01","Channel Islands","At Risk",1,675.58,1,1,259],["2011-01","Cyprus","Champions",0,547.5,1,1,144],["2011-01","EIRE","Champions",0,21904.19,7,2,8794],["2011-01","Finland","Champions",0,661.58,1,1,164],["2011-01","Finland","Loyal",0,227.44,1,1,601],["2011-01","France","At Risk",1,114.0,1,1,78],["2011-01","France","Champions",0,11567.42,15,12,6157],["2011-01","France","Lost",1,2712.83,7,6,1290],["2011-01","France","Loyal",0,2474.67,5,4,1096],["2011-01","France","Loyal",1,871.2,1,1,578],["2011-01","Germany","At Risk",1,1779.62,2,2,946],["2011-01","Germany","Champions",0,10890.07,20,17,5214],["2011-01","Germany","Lost",1,2655.5,2,2,2030],["2011-01","Germany","Loyal",0,1028.75,4,4,602],["2011-01","Germany","Loyal",1,526.9,3,3,261],["2011-01","Greece","At Risk",1,2661.24,1,1,526],["2011-01","Iceland","Champions",0,475.39,1,1,315],["2011-01","Italy","At Risk",1,452.85,1,1,228],["2011-01","Italy","Champions",0,341.0,1,1,145],["2011-01","Italy","Loyal",0,1608.66,1,1,748],["2011-01","Lebanon","Lost",1,1693.88,1,1,386],["2011-01","Netherlands","Champions",0,26611.16,5,2,20417],["2011-01","Poland","Champions",0,613.22,1,1,288],["2011-01","Portugal","At Risk",1,413.68,1,1,230],["2011-01","Portugal","Champions",0,3642.03,3,3,1864],["2011-01","Singapore","Champions",0,2053.07,1,1,1091],["2011-01","Spain","Champions",0,9134.67,5,4,3399],["2011-01","Spain","Loyal",0,270.37,2,2,152],["2011-01","Spain","Loyal",1,681.05,1,1,294],["2011-01","Sweden","Champions",0,3486.32,2,2,3097],["2011-01","Switzerland","At Risk",1,626.6,1,1,340],["2011-01","Switzerland","Champions",0,3604.63,2,2,2653],["2011-01","United Kingdom","At Risk",1,128710.26,101,82,99482],["2011-01","United Kingdom","Champions",0,255355.12,584,389,144367],["2011-01","United Kingdom","Lost",1,13416.27,44,43,6776],["2011-01","United Kingdom","Loyal",0,23159.56,80,74,13522],["2011-01","United Kingdom","Loyal",1,19615.92,62,56,13268],["2011-01","United Kingdom","Needs Attention",1,66.93,1,1,45],["2011-01","United Kingdom","New",0,552.27,2,2,239],["2011-02","Australia","Champions",0,14559.52,3,3,8638],["2011-02","Australia","Loyal",0,135.9,2,1,42],["2011-02","Austria","At Risk",1,518.36,2,2,342],["2011-02","Belgium","At Risk",1,189.9,1,1,91],["2011-02","Belgium","Champions",0,1543.02,4,4,964],["2011-02","Belgium","Lost",1,84.3,1,1,11],["2011-02","Belgium","Loyal",0,363.85,2,1,36],["2011-02","Channel Islands","Lost",1,1784.71,1,1,935],["2011-02","Cyprus","At Risk",1,155.05,1,1,29],["2011-02","Cyprus","Champions",0,1838.91,1,1,465],["2011-02","Cyprus","Lost",1,641.38,2,1,174],["2011-02","Cyprus","Loyal",0,1698.9,2,1,1523],["2011-02","Czech Republic","Needs Attention",0,549.26,1,1,346],["2011-02","Denmark","Loyal",0,399.22,1,1,224],["2011-02","EIRE","Champions",0,10111.52,9,2,4953],["2011-02","Finland","At Risk",1,205.16,1,1,141],["2011-02","France","Champions",0,7279.72,17,13,4858],["2011-02","France","Lost",1,779.92,2,2,311],["2011-02","France","Loyal",0,200.72,1,1,73],["2011-02","France","Loyal",1,255.6,1,1,98],["2011-02","Germany","Champions",0,8834.5,14,12,3796],["2011-02","Germany","Lost",1,314.45,2,2,213],["2011-02","Germany","Loyal",0,319.0,2,2,185],["2011-02","Germany","Loyal",1,113.1,1,1,51],["2011-02","Israel","Loyal",1,779.1,1,1,286],["2011-02","Italy","Champions",0,256.0,1,1,111],["2011-02","Japan","At Risk",1,45.57,1,1,37],["2011-02","Japan","Champions",0,5735.24,1,1,2962],["2011-02","Netherlands","Champions",0,23011.91,5,2,16387],["2011-02","Norway","Champions",0,296.5,1,1,98],["2011-02","Norway","Lost",1,334.4,1,1,197],["2011-02","Poland","Champions",0,604.05,2,2,297],["2011-02","Portugal","At Risk",1,240.25,1,1,104],["2011-02","Portugal","Champions",0,973.65,1,1,454],["2011-02","Saudi Arabia","Lost",1,145.92,1,1,80],["2011-02","Spain","Champions",0,288.98,1,1,193],["2011-02","Spain","Loyal",1,1063.41,2,2,390],["2011-02","Spain","New",0,762.11,1,1,287],["2011-02","Sweden","Champions",0,509.5,1,1,250],["2011-02","Switzerland","At Risk",1,2033.65,3,2,771],["2011-02","Switzerland","Lost",1,179.35,1,1,66],["2011-02","Switzerland","Loyal",0,441.92,1,1,270],["2011-02","United Arab Emirates","At Risk",1,889.24,1,1,496],["2011-02","United Kingdom","At Risk",1,24511.8,84,71,12687],["2011-02","United Kingdom","Champions",0,248057.9,566,384,149121],["2011-02","United Kingdom","Lost",1,15808.59,59,58,7216],["2011-02","United Kingdom","Loyal",0,34904.0,105,90,20957],["2011-02","United Kingdom","Loyal",1,27709.9,73,66,19923],["2011-02","United Kingdom","Needs Attention",0,493.03,2,2,188],["2011-02","United Kingdom","Needs Attention",1,2471.71,5,5,2268],["2011-02","United Kingdom","New",0,661.27,3,3,448],["2011-03","Australia","Champions",0,16937.74,2,2,10362],["2011-03","Australia","Loyal",0,286.25,1,1,77],["2011-03","Austria","At Risk",1,166.04,1,1,53],["2011-03","Austria","Lost",1,1542.08,1,1,929],["2011-03","Belgium","At Risk",1,559.12,1,1,171],["2011-03","Belgium","Champions",0,2147.74,6,5,1157],["2011-03","Belgium","Loyal",1,645.12,2,2,455],["2011-03","Canada","Lost",1,140.54,1,1,88],["2011-03","Channel Islands","Champions",0,1576.36,1,1,944],["2011-03","Channel Islands","Loyal",0,828.84,1,1,459],["2011-03","Channel Islands","Loyal",1,1104.13,1,1,701],["2011-03","Cyprus","Champions",0,938.39,1,1,1005],["2011-03","Denmark","Loyal",0,3978.99,1,1,879],["2011-03","EIRE","Champions",0,20196.8,21,2,8735],["2011-03","EIRE","Loyal",1,1477.56,1,1,511],["2011-03","Finland","Champions",0,5936.82,5,1,2536],["2011-03","France","Champions",0,11653.87,18,11,7088],["2011-03","France","Lost",1,456.9,1,1,133],["2011-03","France","Loyal",0,1159.38,4,3,482],["2011-03","France","Loyal",1,1136.3,1,1,848],["2011-03","France","Needs Attention",0,178.5,1,1,137],["2011-03","Germany","At Risk",1,305.1,1,1,191],["2011-03","Germany","Champions",0,12187.18,26,19,6588],["2011-03","Germany","Lost",1,315.6,1,1,76],["2011-03","Germany","Loyal",0,1233.96,2,1,746],["2011-03","Germany","Loyal",1,350.85,2,2,138],["2011-03","Greece","At Risk",1,387.31,1,1,289],["2011-03","Italy","Champions",0,789.13,3,2,248],["2011-03","Italy","Lost",1,1017.68,1,1,440],["2011-03","Japan","At Risk",1,33.6,2,2,15],["2011-03","Japan","Champions",0,15.3,1,1,6],["2011-03","Netherlands","Champions",0,22416.49,8,4,14828],["2011-03","Norway","Champions",0,1265.31,4,1,156],["2011-03","Poland","Champions",0,317.78,1,1,162],["2011-03","Portugal","At Risk",1,274.6,2,1,126],["2011-03","Portugal","Champions",0,415.52,1,1,174],["2011-03","Portugal","Lost",1,400.54,1,1,217],["2011-03","Portugal","Loyal",1,1570.19,1,1,1109],["2011-03","Spain","At Risk",1,159.4,1,1,109],["2011-03","Spain","Champions",0,3044.25,3,3,1397],["2011-03","Spain","Loyal",0,828.55,2,2,518],["2011-03","Spain","Loyal",1,702.8,1,1,175],["2011-03","Spain","Needs Attention",0,628.15,1,1,346],["2011-03","Sweden","Champions",0,4720.58,3,2,5407],["2011-03","Switzerland","Champions",0,490.78,1,1,227],["2011-03","Switzerland","Lost",1,439.28,1,1,314],["2011-03","Switzerland","Loyal",0,940.17,1,1,445],["2011-03","United Kingdom","At Risk",1,30006.18,111,99,15790],["2011-03","United Kingdom","Champions",0,325374.41,726,471,194748],["2011-03","United Kingdom","Lost",1,28217.71,92,91,16206],["2011-03","United Kingdom","Loyal",0,45889.32,140,123,28892],["2011-03","United Kingdom","Loyal",1,33145.04,98,86,18583],["2011-03","United Kingdom","Needs Attention",0,178.18,2,2,76],["2011-03","United Kingdom","Needs Attention",1,2057.15,4,4,741],["2011-03","United Kingdom","New",0,916.2,4,4,390],["2011-04","Australia","Champions",0,350.0,1,1,1],["2011-04","Australia","Loyal",0,421.6,1,1,224],["2011-04","Austria","At Risk",1,242.8,1,1,113],["2011-04","Austria","Champions",0,437.98,1,1,198],["2011-04","Belgium","Champions",0,1020.26,3,3,727],["2011-04","Belgium","Lost",1,476.49,1,1,190],["2011-04","Belgium","Loyal",0,350.57,1,1,189],["2011-04","Belgium","Loyal",1,142.16,1,1,77],["2011-04","Brazil","Lost",1,1143.6,1,1,356],["2011-04","Channel Islands","Champions",0,293.0,1,1,97],["2011-04","EIRE","Champions",0,7570.5,11,2,4135],["2011-04","European Community","Loyal",1,191.4,1,1,34],["2011-04","Finland","At Risk",1,306.2,1,1,159],["2011-04","Finland","Champions",0,1015.72,2,2,390],["2011-04","Finland","Loyal",0,367.0,1,1,269],["2011-04","France","At Risk",1,160.54,1,1,84],["2011-04","France","Champions",0,3405.42,9,9,1867],["2011-04","France","Lost",1,73.5,1,1,23],["2011-04","France","Loyal",0,753.85,2,2,312],["2011-04","France","Loyal",1,1136.3,1,1,1],["2011-04","Germany","Champions",0,9706.31,16,13,4542],["2011-04","Germany","Lost",1,1373.05,3,3,714],["2011-04","Germany","Loyal",0,754.68,2,2,478],["2011-04","Germany","Loyal",1,481.5,2,1,30],["2011-04","Greece","Loyal",1,609.74,1,1,262],["2011-04","Iceland","Champions",0,636.25,1,1,483],["2011-04","Italy","Champions",0,737.83,2,2,653],["2011-04","Japan","At Risk",1,2949.12,1,1,6432],["2011-04","Japan","Champions",0,3599.38,1,1,1626],["2011-04","Netherlands","Champions",0,2976.56,3,1,1768],["2011-04","Poland","Champions",0,705.84,1,1,432],["2011-04","Portugal","Champions",0,1687.75,2,2,951],["2011-04","Singapore","Champions",0,8209.58,3,1,1389],["2011-04","Spain","Champions",0,436.3,1,1,267],["2011-04","Spain","Lost",1,1079.4,1,1,530],["2011-04","Spain","New",0,269.95,1,1,156],["2011-04","Sweden","At Risk",1,486.1,1,1,201],["2011-04","Sweden","Champions",0,323.0,1,1,109],["2011-04","Switzerland","Loyal",0,2076.94,4,2,887],["2011-04","USA","At Risk",1,383.95,1,1,137],["2011-04","United Kingdom","At Risk",1,46764.2,82,75,22255],["2011-04","United Kingdom","Champions",0,264295.4,671,437,177656],["2011-04","United Kingdom","Lost",1,17768.81,67,65,10008],["2011-04","United Kingdom","Loyal",0,42555.41,126,113,24432],["2011-04","United Kingdom","Loyal",1,34949.95,106,88,23591],["2011-04","United Kingdom","Needs Attention",1,1843.32,4,4,1282],["2011-04","United Kingdom","New",0,556.02,2,2,370],["2011-04","Unspecified","Needs Attention",1,299.1,1,1,282],["2011-05","Australia","Champions",0,13638.41,4,2,9079],["2011-05","Austria","At Risk",1,165.85,1,1,42],["2011-05","Austria","Champions",0,1083.58,1,1,434],["2011-05","Bahrain","Lost",1,548.4,2,2,260],["2011-05","Belgium","Champions",0,665.61,3,2,316],["2011-05","Belgium","Loyal",0,1204.81,4,3,837],["2011-05","Belgium","Loyal",1,480.9,1,1,494],["2011-05","Belgium","Needs Attention",0,381.08,1,1,182],["2011-05","Canada","Lost",1,534.24,1,1,504],["2011-05","Channel Islands","At Risk",1,914.24,1,1,223],["2011-05","Channel Islands","Champions",0,293.0,1,1,1],["2011-05","Denmark","Loyal",0,515.7,1,1,368],["2011-05","EIRE","Champions",0,14843.82,17,2,6696],["2011-05","EIRE","Loyal",1,1133.33,1,1,543],["2011-05","France","Champions",0,13855.1,30,20,7665],["2011-05","France","Lost",1,389.01,1,1,106],["2011-05","France","Loyal",0,2353.15,4,4,1509],["2011-05","France","Loyal",1,776.72,3,2,416],["2011-05","France","Needs Attention",1,232.5,1,1,88],["2011-05","Germany","At Risk",1,967.2,1,1,703],["2011-05","Germany","Champions",0,11990.53,30,17,6595],["2011-05","Germany","Lost",1,10446.99,3,2,4541],["2011-05","Germany","Loyal",0,634.75,3,2,273],["2011-05","Germany","Loyal",1,1695.23,5,5,875],["2011-05","Italy","Champions",0,587.45,1,1,267],["2011-05","Japan","Lost",1,1351.45,1,1,743],["2011-05","Netherlands","Champions",0,28702.86,9,2,19705],["2011-05","Netherlands","Lost",1,324.92,1,1,166],["2011-05","Netherlands","Loyal",0,158.1,1,1,65],["2011-05","Poland","Champions",0,907.01,2,2,377],["2011-05","Poland","Needs Attention",1,615.36,1,1,239],["2011-05","Portugal","Champions",0,4202.23,5,1,315],["2011-05","Spain","At Risk",1,48.4,1,1,25],["2011-05","Spain","Champions",0,2686.6,2,1,1355],["2011-05","Spain","Loyal",1,522.6,1,1,88],["2011-05","Sweden","Champions",0,2681.98,3,2,2833],["2011-05","Switzerland","Champions",0,2388.31,1,1,1771],["2011-05","Switzerland","Loyal",0,906.4,1,1,364],["2011-05","Switzerland","Loyal",1,315.3,1,1,114],["2011-05","United Kingdom","At Risk",1,31338.3,114,91,16151],["2011-05","United Kingdom","Champions",0,400387.13,907,542,216847],["2011-05","United Kingdom","Lost",1,23261.15,66,64,15080],["2011-05","United Kingdom","Loyal",0,57718.0,189,159,33349],["2011-05","United Kingdom","Loyal",1,32124.28,112,91,16424],["2011-05","United Kingdom","Needs Attention",0,1528.43,4,4,684],["2011-05","United Kingdom","Needs Attention",1,1870.4,5,5,1266],["2011-05","United Kingdom","New",0,2131.66,6,6,1316],["2011-05","Unspecified","Loyal",1,852.68,1,1,654],["2011-06","Australia","Champions",0,23426.81,2,1,15241],["2011-06","Australia","Loyal",1,1760.96,2,1,740],["2011-06","Belgium","Champions",0,2806.67,6,6,1355],["2011-06","Belgium","Loyal",0,797.68,2,2,431],["2011-06","Belgium","Loyal",1,229.53,2,2,165],["2011-06","Belgium","New",0,440.94,1,1,294],["2011-06","Canada","Loyal",1,1171.46,1,1,1092],["2011-06","Channel Islands","Champions",0,2060.03,1,1,836],["2011-06","Cyprus","Champions",0,1109.32,1,1,356],["2011-06","Denmark","Champions",0,2746.65,2,2,1186],["2011-06","Denmark","Loyal",0,514.5,1,1,358],["2011-06","EIRE","Champions",0,19835.99,24,2,12182],["2011-06","European Community","Loyal",1,432.05,2,1,130],["2011-06","Finland","Champions",0,329.56,1,1,157],["2011-06","France","Champions",0,13410.02,22,18,8215],["2011-06","France","Loyal",0,829.56,2,2,595],["2011-06","France","Loyal",1,730.5,2,1,215],["2011-06","France","Needs Attention",1,1108.89,4,4,553],["2011-06","Germany","Champions",0,11240.3,19,16,6498],["2011-06","Germany","Loyal",0,1096.0,2,2,640],["2011-06","Germany","Loyal",1,910.05,3,3,300],["2011-06","Iceland","Champions",0,382.52,1,1,196],["2011-06","Italy","Champions",0,202.07,2,2,55],["2011-06","Japan","Loyal",0,1607.04,1,1,2256],["2011-06","Malta","Champions",0,863.16,2,1,402],["2011-06","Netherlands","Champions",0,26430.51,10,4,19430],["2011-06","Netherlands","Loyal",1,427.58,1,1,314],["2011-06","Norway","Champions",0,5886.86,4,2,2009],["2011-06","Poland","Champions",0,25.0,1,1,4],["2011-06","Poland","Needs Attention",1,318.65,1,1,77],["2011-06","Portugal","Champions",0,243.2,1,1,146],["2011-06","Portugal","Loyal",0,151.95,1,1,55],["2011-06","Portugal","Loyal",1,489.31,1,1,220],["2011-06","Spain","Champions",0,1495.98,2,2,597],["2011-06","Spain","Loyal",0,1640.15,4,4,828],["2011-06","Spain","Loyal",1,101.88,1,1,64],["2011-06","Spain","Needs Attention",1,95.2,1,1,49],["2011-06","Sweden","Champions",0,441.5,2,2,242],["2011-06","Sweden","Loyal",0,390.5,1,1,162],["2011-06","Switzerland","Champions",0,612.68,1,1,245],["2011-06","Switzerland","Loyal",0,6874.11,2,2,3550],["2011-06","Switzerland","Loyal",1,417.36,1,1,175],["2011-06","United Kingdom","At Risk",1,1803.35,10,8,813],["2011-06","United Kingdom","Champions",0,367563.95,816,506,210656],["2011-06","United Kingdom","Lost",1,902.92,4,4,575],["2011-06","United Kingdom","Loyal",0,45188.13,158,141,26921],["2011-06","United Kingdom","Loyal",1,90774.9,191,162,30299],["2011-06","United Kingdom","Needs Attention",0,221.56,1,1,108],["2011-06","United Kingdom","Needs Attention",1,16562.94,64,62,10402],["2011-06","United Kingdom","New",0,757.84,5,5,547],["2011-06","Unspecified","Loyal",1,185.78,1,1,78],["2011-07","Australia","Champions",0,4964.38,7,3,5318],["2011-07","Austria","Champions",0,484.86,1,1,100],["2011-07","Austria","Needs Attention",1,707.09,1,1,473],["2011-07","Belgium","Champions",0,1215.16,3,2,962],["2011-07","Belgium","Loyal",0,45.6,1,1,13],["2011-07","Belgium","New",0,1214.81,1,1,704],["2011-07","Canada","Loyal",1,1768.58,2,1,1027],["2011-07","Denmark","Loyal",0,376.24,1,1,241],["2011-07","EIRE","Champions",0,39877.57,21,2,20556],["2011-07","EIRE","Loyal",1,976.58,1,1,697],["2011-07","European Community","Loyal",1,676.8,1,1,335],["2011-07","Finland","Champions",0,1286.34,2,2,416],["2011-07","Finland","Needs Attention",1,1710.39,1,1,857],["2011-07","France","Champions",0,6678.87,16,12,3774],["2011-07","France","Loyal",0,2171.99,4,4,1121],["2011-07","France","Loyal",1,471.43,1,1,266],["2011-07","France","New",0,677.9,1,1,503],["2011-07","Germany","Champions",0,12510.07,26,19,6869],["2011-07","Germany","Loyal",0,2324.24,3,3,1365],["2011-07","Germany","Loyal",1,1006.99,3,3,553],["2011-07","Germany","Needs Attention",1,599.68,1,1,309],["2011-07","Greece","Loyal",1,421.24,1,1,244],["2011-07","Israel","Loyal",1,1430.75,1,1,633],["2011-07","Italy","Champions",0,147.1,1,1,22],["2011-07","Japan","Champions",0,3680.4,1,1,2208],["2011-07","Japan","Needs Attention",1,174.0,1,1,120],["2011-07","Netherlands","Champions",0,26.02,1,1,10],["2011-07","Norway","New",0,890.07,1,1,586],["2011-07","Poland","Champions",0,239.2,1,1,148],["2011-07","Poland","Needs Attention",1,448.1,1,1,140],["2011-07","Portugal","Champions",0,2287.85,3,3,1436],["2011-07","Singapore","Champions",0,3949.32,1,1,2160],["2011-07","Spain","Champions",0,5921.35,3,2,2371],["2011-07","Spain","Loyal",0,134.5,1,1,103],["2011-07","Spain","Loyal",1,1256.17,4,3,809],["2011-07","Spain","New",0,308.75,1,1,163],["2011-07","Sweden","Champions",0,6458.68,2,1,5809],["2011-07","Sweden","Loyal",0,343.41,1,1,197],["2011-07","Switzerland","Champions",0,856.0,1,1,411],["2011-07","Switzerland","Loyal",0,1325.23,1,1,628],["2011-07","Switzerland","Loyal",1,954.54,2,1,294],["2011-07","Switzerland","Needs Attention",1,626.88,1,1,282],["2011-07","United Kingdom","Champions",0,357645.58,770,482,210163],["2011-07","United Kingdom","Loyal",0,47640.1,166,152,33354],["2011-07","United Kingdom","Loyal",1,60084.15,202,165,44393],["2011-07","United Kingdom","Needs Attention",0,1688.34,3,3,835],["2011-07","United Kingdom","Needs Attention",1,15386.03,51,49,11453],["2011-07","United Kingdom","New",0,2101.39,8,8,1355],["2011-07","Unspecified","Loyal",1,252.05,1,1,271],["2011-07","Unspecified","Needs Attention",1,540.13,2,1,315],["2011-08","Australia","Champions",0,22489.2,2,2,12570],["2011-08","Austria","Champions",0,534.7,1,1,240],["2011-08","Austria","Loyal",0,981.38,1,1,550],["2011-08","Belgium","Champions",0,2530.38,6,5,1325],["2011-08","Belgium","Loyal",0,814.02,2,2,569],["2011-08","Belgium","Loyal",1,209.62,1,1,175],["2011-08","Canada","Needs Attention",1,51.56,1,1,52],["2011-08","Channel Islands","Champions",0,1436.49,1,1,572],["2011-08","Channel Islands","Loyal",0,759.56,1,1,172],["2011-08","Channel Islands","Loyal",1,2690.83,3,2,1259],["2011-08","Denmark","Loyal",0,213.15,1,1,338],["2011-08","EIRE","Champions",0,16957.83,17,2,9326],["2011-08","Finland","Champions",0,1376.5,3,2,693],["2011-08","France","Champions",0,9322.26,17,13,5200],["2011-08","France","Loyal",0,938.51,3,2,633],["2011-08","France","Loyal",1,1384.32,3,2,805],["2011-08","France","Needs Attention",1,1406.49,3,3,842],["2011-08","France","New",0,759.38,2,2,478],["2011-08","Germany","Champions",0,15847.8,29,20,7431],["2011-08","Germany","Loyal",0,1332.23,5,5,818],["2011-08","Germany","Loyal",1,951.56,4,3,741],["2011-08","Germany","Needs Attention",1,1089.18,1,1,651],["2011-08","Iceland","Champions",0,584.91,1,1,277],["2011-08","Israel","Needs Attention",1,4873.81,1,1,3028],["2011-08","Italy","Champions",0,1990.95,4,3,1147],["2011-08","Malta","Champions",0,213.5,1,1,79],["2011-08","Malta","Loyal",1,905.5,1,1,303],["2011-08","Netherlands","Champions",0,40327.81,8,1,29876],["2011-08","Norway","Champions",0,2025.81,2,2,636],["2011-08","Poland","Needs Attention",1,401.8,2,2,186],["2011-08","Portugal","Loyal",1,1221.4,1,1,1026],["2011-08","Spain","Champions",0,1891.33,3,2,1120],["2011-08","Spain","Loyal",0,662.21,6,3,326],["2011-08","Spain","Loyal",1,788.87,1,1,152],["2011-08","Sweden","Champions",0,861.1,3,2,1045],["2011-08","Sweden","Needs Attention",1,529.26,2,2,264],["2011-08","Switzerland","Loyal",1,668.58,1,1,407],["2011-08","Switzerland","Needs Attention",1,4008.62,1,1,2529],["2011-08","Switzerland","New",0,292.69,1,1,62],["2011-08","United Kingdom","Champions",0,368807.57,741,479,229423],["2011-08","United Kingdom","Loyal",0,46516.72,153,135,27858],["2011-08","United Kingdom","Loyal",1,62350.38,174,155,40546],["2011-08","United Kingdom","Needs Attention",0,838.79,3,3,562],["2011-08","United Kingdom","Needs Attention",1,15497.68,52,52,8943],["2011-08","United Kingdom","New",0,3183.77,10,10,2770],["2011-08","Unspecified","Loyal",1,278.13,1,1,59],["2011-08","Unspecified","Needs Attention",1,252.9,1,1,126],["2011-09","Australia","Champions",0,3767.64,3,2,3314],["2011-09","Australia","Loyal",0,1191.39,4,3,683],["2011-09","Australia","Loyal",1,147.7,1,1,82],["2011-09","Belgium","Champions",0,3185.98,4,4,1239],["2011-09","Belgium","Loyal",0,472.2,2,2,377],["2011-09","Belgium","Needs Attention",0,549.84,1,1,353],["2011-09","Channel Islands","Champions",0,261.65,1,1,181],["2011-09","Channel Islands","Loyal",0,1062.1,1,1,583],["2011-09","Cyprus","Loyal",0,196.35,1,1,33],["2011-09","Denmark","Loyal",0,4570.16,3,3,1608],["2011-09","EIRE","Champions",0,40832.64,36,2,22033],["2011-09","Finland","Champions",0,565.15,2,2,211],["2011-09","Finland","Loyal",0,310.0,1,1,217],["2011-09","Finland","New",0,230.3,1,1,87],["2011-09","France","Champions",0,15409.34,27,20,8912],["2011-09","France","Loyal",0,6461.75,13,11,3248],["2011-09","France","Loyal",1,457.7,1,1,186],["2011-09","France","Needs Attention",0,754.35,3,3,552],["2011-09","France","Needs Attention",1,344.9,1,1,104],["2011-09","Germany","Champions",0,10129.94,26,16,5292],["2011-09","Germany","Loyal",0,5020.3,9,9,3936],["2011-09","Germany","Loyal",1,1526.04,3,3,1061],["2011-09","Germany","Needs Attention",0,1055.69,2,2,527],["2011-09","Germany","New",0,347.5,1,1,337],["2011-09","Italy","Champions",0,279.8,1,1,48],["2011-09","Japan","Needs Attention",0,112.08,1,1,144],["2011-09","Netherlands","Champions",0,26750.7,6,1,17164],["2011-09","Netherlands","Loyal",0,186.56,1,1,145],["2011-09","Norway","Champions",0,3803.15,4,3,2182],["2011-09","Norway","Needs Attention",0,4366.78,1,1,2262],["2011-09","Norway","Needs Attention",1,509.01,1,1,211],["2011-09","Poland","Champions",0,275.7,1,1,202],["2011-09","Poland","Needs Attention",1,253.55,1,1,51],["2011-09","Portugal","Champions",0,339.02,1,1,176],["2011-09","Portugal","Needs Attention",0,777.2,1,1,496],["2011-09","Portugal","New",0,317.0,1,1,227],["2011-09","Spain","Champions",0,1709.12,3,1,905],["2011-09","Spain","Loyal",0,290.5,1,1,323],["2011-09","Spain","Loyal",1,1092.35,1,1,234],["2011-09","Spain","Needs Attention",0,1337.07,2,2,746],["2011-09","Spain","New",0,760.2,1,1,475],["2011-09","Sweden","Champions",0,4575.21,3,3,4344],["2011-09","Switzerland","Loyal",0,8084.86,6,4,4250],["2011-09","Switzerland","Needs Attention",1,200.0,1,1,5],["2011-09","United Arab Emirates","Loyal",0,1013.04,2,1,486],["2011-09","United Kingdom","Champions",0,570767.49,966,608,305994],["2011-09","United Kingdom","Loyal",0,143195.3,384,335,94824],["2011-09","United Kingdom","Loyal",1,15856.07,57,50,10196],["2011-09","United Kingdom","Needs Attention",0,47960.23,113,105,30782],["2011-09","United Kingdom","Needs Attention",1,6385.69,25,24,5607],["2011-09","United Kingdom","New",0,10641.91,24,24,6019],["2011-10","Australia","Champions",0,17150.53,4,2,7401],["2011-10","Austria","Champions",0,1043.78,1,1,491],["2011-10","Belgium","Champions",0,3535.74,8,6,1413],["2011-10","Belgium","Loyal",0,2149.64,3,3,1757],["2011-10","Channel Islands","Champions",0,1761.0,3,1,1095],["2011-10","Channel Islands","Loyal",0,862.32,2,1,312],["2011-10","Cyprus","Champions",0,3553.58,2,2,1024],["2011-10","Cyprus","Loyal",0,196.35,1,1,33],["2011-10","Cyprus","Needs Attention",0,600.39,1,1,345],["2011-10","Czech Republic","Needs Attention",0,277.48,1,1,325],["2011-10","Denmark","Loyal",0,171.66,1,1,136],["2011-10","Denmark","Needs Attention",0,891.4,1,1,637],["2011-10","Denmark","New",0,427.7,1,1,96],["2011-10","EIRE","Champions",0,24302.92,31,2,15900],["2011-10","Finland","Champions",0,1285.3,3,2,383],["2011-10","Finland","Loyal",0,214.9,1,1,53],["2011-10","Finland","New",0,1321.92,2,2,679],["2011-10","France","Champions",0,16747.86,19,14,8425],["2011-10","France","Loyal",0,15587.61,12,9,4384],["2011-10","France","Needs Attention",0,427.6,1,1,342],["2011-10","France","New",0,707.98,3,3,650],["2011-10","Germany","Champions",0,25513.92,40,23,14726],["2011-10","Germany","Loyal",0,3765.42,11,9,1470],["2011-10","Germany","Needs Attention",0,330.84,1,1,175],["2011-10","Germany","New",0,2018.24,6,5,1361],["2011-10","Iceland","Champions",0,1294.32,1,1,676],["2011-10","Israel","Needs Attention",0,132.18,2,1,96],["2011-10","Italy","Champions",0,1978.55,5,3,666],["2011-10","Italy","New",0,1511.14,2,2,931],["2011-10","Japan","Loyal",0,1718.4,1,1,960],["2011-10","Japan","New",0,229.64,1,1,164],["2011-10","Netherlands","Champions",0,40616.8,14,3,27226],["2011-10","Netherlands","Loyal",0,91.85,1,1,4],["2011-10","Norway","Champions",0,3430.83,6,4,1575],["2011-10","Norway","New",0,256.4,1,1,117],["2011-10","Portugal","Champions",0,4441.13,7,3,2222],["2011-10","Portugal","Needs Attention",0,892.47,1,1,556],["2011-10","Portugal","New",0,543.41,1,1,365],["2011-10","RSA","New",0,1002.31,1,1,352],["2011-10","Singapore","Champions",0,7067.32,2,1,601],["2011-10","Spain","Champions",0,4970.61,3,2,1957],["2011-10","Spain","Loyal",0,2176.45,1,1,1484],["2011-10","Spain","New",0,1489.88,4,4,911],["2011-10","Sweden","Champions",0,5766.16,3,2,6151],["2011-10","Switzerland","Champions",0,5103.89,4,3,2578],["2011-10","Switzerland","Loyal",0,915.64,1,1,560],["2011-10","Switzerland","New",0,1635.66,1,1,1394],["2011-10","USA","Needs Attention",0,1579.51,1,1,1228],["2011-10","USA","New",0,731.69,1,1,489],["2011-10","United Kingdom","Champions",0,621993.82,1096,669,352496],["2011-10","United Kingdom","Loyal",0,133297.74,415,370,79364],["2011-10","United Kingdom","Needs Attention",0,24631.92,67,66,15950],["2011-10","United Kingdom","New",0,41296.65,127,125,26865],["2011-11","Australia","Champions",0,7242.72,6,3,4326],["2011-11","Austria","Loyal",0,1329.78,2,2,717],["2011-11","Belgium","Champions",0,4387.92,7,5,1785],["2011-11","Belgium","Loyal",0,431.5,2,1,31],["2011-11","Belgium","New",0,1496.34,2,2,744],["2011-11","Channel Islands","Champions",0,1514.77,3,2,716],["2011-11","Cyprus","Champions",0,439.66,1,1,293],["2011-11","Denmark","Champions",0,2699.57,2,2,1537],["2011-11","EIRE","Champions",0,29448.41,39,2,16123],["2011-11","Finland","Champions",0,2273.95,6,3,732],["2011-11","Finland","New",0,796.29,2,2,355],["2011-11","France","Champions",0,25223.39,44,25,13663],["2011-11","France","Loyal",0,3416.91,10,7,2218],["2011-11","France","New",0,2634.45,8,7,1473],["2011-11","Germany","Champions",0,23128.51,50,29,11254],["2011-11","Germany","Loyal",0,1980.88,10,7,1038],["2011-11","Germany","New",0,2858.29,8,8,1144],["2011-11","Italy","Champions",0,1133.43,4,4,806],["2011-11","Italy","Loyal",0,3140.34,3,3,1158],["2011-11","Italy","New",0,297.31,2,2,99],["2011-11","Japan","Champions",0,4808.48,1,1,2210],["2011-11","Japan","Loyal",0,3651.6,1,1,2040],["2011-11","Malta","Champions",0,743.43,1,1,186],["2011-11","Netherlands","Champions",0,25755.01,14,3,18612],["2011-11","Netherlands","Loyal",0,119.0,1,1,51],["2011-11","Norway","Champions",0,4510.72,4,4,2814],["2011-11","Norway","New",0,2016.78,1,1,594],["2011-11","Poland","Champions",0,1361.23,2,2,941],["2011-11","Portugal","Champions",0,976.11,5,3,450],["2011-11","Portugal","Loyal",0,735.12,3,2,360],["2011-11","Portugal","New",0,892.07,2,2,263],["2011-11","Spain","Champions",0,6371.31,6,4,2335],["2011-11","Spain","Loyal",0,1000.22,4,4,532],["2011-11","Spain","New",0,1297.53,4,4,638],["2011-11","Sweden","Champions",0,1826.86,3,3,1247],["2011-11","Sweden","Loyal",0,223.68,1,1,149],["2011-11","Sweden","New",0,671.69,1,1,577],["2011-11","Switzerland","Champions",0,1188.14,2,1,820],["2011-11","Switzerland","Loyal",0,6207.67,1,1,2708],["2011-11","Switzerland","New",0,723.15,3,2,249],["2011-11","United Kingdom","Champions",0,771041.45,1627,879,434842],["2011-11","United Kingdom","Loyal",0,122228.44,505,383,79546],["2011-11","United Kingdom","New",0,81981.5,256,244,66384],["2011-12","Austria","Champions",0,683.2,1,1,148],["2011-12","Belgium","Champions",0,1107.41,3,3,599],["2011-12","Belgium","Loyal",0,310.32,1,1,502],["2011-12","Channel Islands","Champions",0,198.4,1,1,60],["2011-12","Denmark","New",0,168.9,1,1,173],["2011-12","EIRE","Champions",0,6978.92,9,1,3946],["2011-12","Finland","Champions",0,1088.76,2,2,299],["2011-12","Finland","New",0,144.0,1,1,51],["2011-12","France","Champions",0,4584.06,12,11,2283],["2011-12","France","Loyal",0,1659.48,3,3,832],["2011-12","France","New",0,1051.38,3,3,671],["2011-12","Germany","Champions",0,5068.29,11,6,2634],["2011-12","Germany","Loyal",0,1579.65,4,4,705],["2011-12","Germany","New",0,1336.23,2,2,667],["2011-12","Greece","New",0,680.99,1,1,236],["2011-12","Iceland","Champions",0,224.82,1,1,192],["2011-12","Italy","Champions",0,200.45,1,1,45],["2011-12","Netherlands","Champions",0,11728.02,3,1,7958],["2011-12","Norway","Champions",0,2785.7,3,2,2319],["2011-12","Portugal","Champions",0,1371.26,3,3,537],["2011-12","Portugal","New",0,1436.93,1,1,1032],["2011-12","Spain","Loyal",0,144.15,1,1,92],["2011-12","Spain","New",0,172.06,1,1,182],["2011-12","Sweden","Champions",0,238.0,1,1,40],["2011-12","USA","New",0,885.24,2,2,604],["2011-12","United Kingdom","Champions",0,244146.39,525,395,142727],["2011-12","United Kingdom","Loyal",0,40652.27,131,115,24415],["2011-12","United Kingdom","New",0,186583.16,50,50,92829]],"rfm":[{"segment":"At Risk","isChurned":1,"customers":821,"revenue":1586359.12,"avgRecency":369.3,"avgFrequency":4.94,"avgMonetary":1932.23,"avgR":1.67,"avgF":3.52,"avgM":3.22},{"segment":"Champions","isChurned":0,"customers":1291,"revenue":11836647.74,"avgRecency":19.27,"avgFrequency":17.14,"avgMonetary":9168.59,"avgR":4.58,"avgF":4.69,"avgM":4.65},{"segment":"Lost","isChurned":1,"customers":1524,"revenue":653884.67,"avgRecency":459.28,"avgFrequency":1.25,"avgMonetary":429.06,"avgR":1.41,"avgF":1.46,"avgM":1.7},{"segment":"Loyal","isChurned":0,"customers":970,"revenue":1649133.88,"avgRecency":41.23,"avgFrequency":4.97,"avgMonetary":1700.14,"avgR":3.94,"avgF":3.55,"avgM":3.25},{"segment":"Loyal","isChurned":1,"customers":446,"revenue":1052133.37,"avgRecency":136.03,"avgFrequency":6.47,"avgMonetary":2359.04,"avgR":3.0,"avgF":3.86,"avgM":3.61},{"segment":"Needs Attention","isChurned":0,"customers":187,"revenue":105617.41,"avgRecency":72.36,"avgFrequency":1.32,"avgMonetary":564.8,"avgR":3.0,"avgF":1.47,"avgM":2.1},{"segment":"Needs Attention","isChurned":1,"customers":200,"revenue":99006.49,"avgRecency":138.4,"avgFrequency":1.4,"avgMonetary":495.03,"avgR":3.0,"avgF":1.53,"avgM":1.89},{"segment":"New","isChurned":0,"customers":442,"revenue":392021.57,"avgRecency":27.48,"avgFrequency":1.46,"avgMonetary":886.93,"avgR":4.39,"avgF":1.62,"avgM":1.98}]};
+
+    // Formatters
+    const fmtGBPFull = (n) => '£' + Number(n || 0).toLocaleString('en-GB', { maximumFractionDigits: 0 });
+    const fmtGBPExact = (n) => '£' + Number(n || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtGBPCompact = (n) => {
+      const v = Number(n || 0);
+      if (v >= 1e6) return '£' + (v / 1e6).toFixed(2) + 'M';
+      if (v >= 1e3) return '£' + (v / 1e3).toFixed(1) + 'K';
+      return '£' + v.toFixed(0);
+    };
+    const fmtNum = (n) => Number(n || 0).toLocaleString('en-GB');
+    const fmtPct = (n) => Number(n || 0).toFixed(2) + '%';
+
+    const SEG_COLORS = {
+      'Champions': '#0058A3',
+      'Loyal': '#6699CC',
+      'At Risk': '#FFDB00',
+      'New': '#4AC5BB',
+      'Needs Attention': '#FFE55C',
+      'Lost': '#767676'
+    };
+
+    const SEG_ACTIONS = {
+      'Champions': 'VIP rewards, early gift access & referrals',
+      'Loyal': 'Upsell bundles & loyalty tier perks',
+      'At Risk': 'Urgent win-back offer before permanent churn',
+      'New': 'Onboarding welcome series & 2nd-order coupon',
+      'Needs Attention': 'Targeted reminder & seasonal gift guide',
+      'Lost': 'Low-cost reactivation email or suppress spend'
+    };
+
+    const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+    function monthToQuarter(ym) {
+      const m = parseInt(ym.slice(5, 7), 10);
+      return 'Q' + Math.ceil(m / 3);
+    }
+
+    // Aggregate rfm_summary.csv into exact unique segment rows
+    function buildSegmentSummary() {
+      const map = {};
+      let totalCust = 0;
+      let totalRev = 0;
+      DATA.rfm.forEach(r => {
+        totalCust += r.customers;
+        totalRev += r.revenue;
+        if (!map[r.segment]) {
+          map[r.segment] = {
+            segment: r.segment,
+            customers: 0,
+            churned: 0,
+            revenue: 0,
+            wRec: 0, wFreq: 0, wR: 0, wF: 0, wM: 0
+          };
+        }
+        const s = map[r.segment];
+        s.customers += r.customers;
+        if (r.isChurned === 1) s.churned += r.customers;
+        s.revenue += r.revenue;
+        s.wRec += r.avgRecency * r.customers;
+        s.wFreq += r.avgFrequency * r.customers;
+        s.wR += r.avgR * r.customers;
+        s.wF += r.avgF * r.customers;
+        s.wM += r.avgM * r.customers;
+      });
+      return Object.values(map).map(s => ({
+        segment: s.segment,
+        customers: s.customers,
+        churned: s.churned,
+        custShare: totalCust ? (s.customers / totalCust) * 100 : 0,
+        revenue: s.revenue,
+        revShare: totalRev ? (s.revenue / totalRev) * 100 : 0,
+        avgValue: s.customers ? s.revenue / s.customers : 0,
+        avgRecency: s.customers ? s.wRec / s.customers : 0,
+        avgFrequency: s.customers ? s.wFreq / s.customers : 0,
+        avgR: s.customers ? s.wR / s.customers : 0,
+        avgF: s.customers ? s.wF / s.customers : 0,
+        avgM: s.customers ? s.wM / s.customers : 0,
+        churnPct: s.customers ? (s.churned / s.customers) * 100 : 0,
+        action: SEG_ACTIONS[s.segment] || ''
+      }));
+    }
+
+    const SEGMENT_SUMMARY = buildSegmentSummary();
+    const TOTAL_UNIQUE_CUSTOMERS = SEGMENT_SUMMARY.reduce((a, s) => a + s.customers, 0);
+    const TOTAL_CHURNED_CUSTOMERS = SEGMENT_SUMMARY.reduce((a, s) => a + s.churned, 0);
+    const TOTAL_REVENUE_ALL = SEGMENT_SUMMARY.reduce((a, s) => a + s.revenue, 0);
+
+    // Populate dropdowns
+    const allCountries = [...new Set(DATA.dash.map(r => r[1]))].sort();
+    const allSegments = [...new Set(DATA.rfm.map(r => r.segment))].sort((a, b) => {
+      const ra = SEGMENT_SUMMARY.find(s => s.segment === a)?.revenue || 0;
+      const rb = SEGMENT_SUMMARY.find(s => s.segment === b)?.revenue || 0;
+      return rb - ra;
+    });
+
+    const countrySel = document.getElementById('slicer-country');
+    allCountries.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c; opt.textContent = c;
+      countrySel.appendChild(opt);
+    });
+    const segSel = document.getElementById('slicer-segment');
+    allSegments.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s; opt.textContent = s;
+      segSel.appendChild(opt);
+    });
+
+    // State
+    const state = {
+      page: 'home',
+      year: 'ALL',
+      quarter: 'ALL',
+      country: 'ALL',
+      segment: 'ALL',
+      churn: 'ALL',
+      segMetric: 'revenue',
+      timeGran: 'month',
+      rfmSegFilter: 'ALL',
+      rfmSearch: '',
+      sortCol: 'revenue',
+      sortDir: 'desc'
+    };
+
+    const charts = {};
+
+    function destroyChart(id) {
+      if (charts[id]) {
+        charts[id].destroy();
+        delete charts[id];
+      }
+    }
+
+    // ==================== NAVIGATION ====================
+    function showPage(pageName) {
+      state.page = pageName;
+      ['home', 'overview', 'rfm'].forEach(p => {
+        document.getElementById('page-' + p).classList.toggle('hidden', p !== pageName);
+        document.getElementById('nav-' + p).classList.toggle('active', p === pageName);
+      });
+      if (pageName === 'overview') renderOverview();
+      if (pageName === 'rfm') renderRFM();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.getElementById('nav-home').addEventListener('click', () => showPage('home'));
+    document.getElementById('nav-overview').addEventListener('click', () => showPage('overview'));
+    document.getElementById('nav-rfm').addEventListener('click', () => showPage('rfm'));
+    document.getElementById('cta-overview').addEventListener('click', () => showPage('overview'));
+    document.getElementById('cta-rfm').addEventListener('click', () => showPage('rfm'));
+
+    // ==================== HOME RENDER ====================
+    function renderHome() {
+      const champ = SEGMENT_SUMMARY.find(s => s.segment === 'Champions');
+      const ukRev = DATA.dash.filter(r => r[1] === 'United Kingdom').reduce((a, r) => a + r[4], 0);
+      const ukShare = TOTAL_REVENUE_ALL ? (ukRev / TOTAL_REVENUE_ALL) * 100 : 0;
+      const q4Rev = DATA.dash.filter(r => monthToQuarter(r[0]) === 'Q4').reduce((a, r) => a + r[4], 0);
+      const q4Share = TOTAL_REVENUE_ALL ? (q4Rev / TOTAL_REVENUE_ALL) * 100 : 0;
+      const churnPct = (TOTAL_CHURNED_CUSTOMERS / TOTAL_UNIQUE_CUSTOMERS) * 100;
+
+      const cards = [
+        {
+          label: 'Champion Revenue Share',
+          val: fmtPct(champ.revShare),
+          sub: `${fmtNum(champ.customers)} customers (${fmtPct(champ.custShare)}) generate ${fmtGBPCompact(champ.revenue)}`,
+          accent: false
+        },
+        {
+          label: 'Overall Churn Rate (90d)',
+          val: fmtPct(churnPct),
+          sub: `${fmtNum(TOTAL_CHURNED_CUSTOMERS)} of ${fmtNum(TOTAL_UNIQUE_CUSTOMERS)} unique customers inactive > 90 days`,
+          accent: true
+        },
+        {
+          label: 'Top Market: UK',
+          val: fmtPct(ukShare),
+          sub: `${fmtGBPCompact(ukRev)} across 41 total markets`,
+          accent: false
+        },
+        {
+          label: 'Q4 Seasonal Share',
+          val: fmtPct(q4Share),
+          sub: `${fmtGBPCompact(q4Rev)} generated in Oct–Dec gifting peaks`,
+          accent: true
+        }
+      ];
+
+      document.getElementById('home-snapshots').innerHTML = cards.map(c => `
+        <div class="kpi-card ${c.accent ? 'accent' : ''} p-5">
+          <div class="text-xs font-semibold uppercase tracking-wide text-[#767676]">${c.label}</div>
+          <div class="text-3xl font-bold text-[#002C52] mt-1">${c.val}</div>
+          <div class="text-xs text-[#767676] mt-1 leading-snug">${c.sub}</div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== OVERVIEW RENDER ====================
+    function getFilteredDash() {
+      return DATA.dash.filter(r => {
+        if (state.year !== 'ALL' && r[0].slice(0, 4) !== state.year) return false;
+        if (state.quarter !== 'ALL' && monthToQuarter(r[0]) !== state.quarter) return false;
+        if (state.country !== 'ALL' && r[1] !== state.country) return false;
+        if (state.segment !== 'ALL' && r[2] !== state.segment) return false;
+        if (state.churn !== 'ALL' && String(r[3]) !== state.churn) return false;
+        return true;
+      });
+    }
+
+    function renderOverview() {
+      const rows = getFilteredDash();
+      const totalRev = rows.reduce((a, r) => a + r[4], 0);
+      const totalOrders = rows.reduce((a, r) => a + r[5], 0);
+      const totalUnits = rows.reduce((a, r) => a + r[7], 0);
+
+      const isCustomerExactMode = (state.year === 'ALL' && state.quarter === 'ALL' && state.country === 'ALL');
+
+      let dispCustomers = 0;
+      let dispChurnPct = 0;
+      let dispChurnedCount = 0;
+      let custSubLabel = '';
+
+      if (isCustomerExactMode) {
+        const rfmFilt = DATA.rfm.filter(r => {
+          if (state.segment !== 'ALL' && r.segment !== state.segment) return false;
+          if (state.churn !== 'ALL' && String(r.isChurned) !== state.churn) return false;
+          return true;
+        });
+        dispCustomers = rfmFilt.reduce((a, r) => a + r.customers, 0);
+        dispChurnedCount = rfmFilt.filter(r => r.isChurned === 1).reduce((a, r) => a + r.customers, 0);
+        dispChurnPct = dispCustomers ? (dispChurnedCount / dispCustomers) * 100 : 0;
+        custSubLabel = 'Exact unique customers';
+      } else {
+        dispCustomers = rows.reduce((a, r) => a + r[6], 0);
+        dispChurnedCount = rows.filter(r => r[3] === 1).reduce((a, r) => a + r[6], 0);
+        dispChurnPct = dispCustomers ? (dispChurnedCount / dispCustomers) * 100 : 0;
+        custSubLabel = 'Customer-months in filtered slice';
+      }
+
+      const acv = dispCustomers ? totalRev / dispCustomers : 0;
+
+      document.getElementById('kpi-customers').textContent = fmtNum(dispCustomers);
+      document.getElementById('kpi-customers-sub').textContent = custSubLabel;
+      document.getElementById('kpi-revenue').textContent = fmtGBPCompact(totalRev);
+      document.getElementById('kpi-revenue-sub').textContent = `${fmtNum(totalOrders)} orders`;
+      document.getElementById('kpi-churn').textContent = fmtPct(dispChurnPct);
+      document.getElementById('kpi-churn-sub').textContent = isCustomerExactMode
+        ? `${fmtNum(dispChurnedCount)} churned customers`
+        : `${fmtNum(dispChurnedCount)} churned customer-months`;
+      document.getElementById('kpi-acv').textContent = fmtGBPFull(acv);
+      document.getElementById('kpi-acv-sub').textContent = `${(totalUnits / 1e6).toFixed(2)}M units sold`;
+
+      // 1. Segment Breakdown Chart
+      const segMap = {};
+      if (state.segMetric === 'customers' && isCustomerExactMode) {
+        DATA.rfm.forEach(r => {
+          if (state.segment !== 'ALL' && r.segment !== state.segment) return;
+          if (state.churn !== 'ALL' && String(r.isChurned) !== state.churn) return;
+          segMap[r.segment] = (segMap[r.segment] || 0) + r.customers;
+        });
+      } else {
+        rows.forEach(r => {
+          const val = state.segMetric === 'revenue' ? r[4] : r[6];
+          segMap[r[2]] = (segMap[r[2]] || 0) + val;
+        });
+      }
+      const segEntries = Object.entries(segMap).sort((a, b) => b[1] - a[1]);
+      document.getElementById('seg-chart-sub').textContent =
+        state.segMetric === 'revenue'
+          ? 'Total revenue contribution by customer segment'
+          : (isCustomerExactMode ? 'Exact unique customer count by segment' : 'Customer-month count by segment (filtered slice)');
+
+      destroyChart('segment');
+      charts['segment'] = new Chart(document.getElementById('chart-segment'), {
+        type: 'bar',
+        data: {
+          labels: segEntries.map(e => e[0]),
+          datasets: [{
+            label: state.segMetric === 'revenue' ? 'Revenue (£)' : 'Customers',
+            data: segEntries.map(e => Math.round(e[1])),
+            backgroundColor: segEntries.map(e => SEG_COLORS[e[0]] || '#0058A3'),
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => state.segMetric === 'revenue'
+                  ? fmtGBPExact(ctx.raw)
+                  : fmtNum(ctx.raw) + ' customers'
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: {
+                callback: (v) => state.segMetric === 'revenue' ? fmtGBPCompact(v) : fmtNum(v)
+              },
+              grid: { color: '#F0F2F5' }
+            },
+            y: { grid: { display: false } }
+          }
+        }
+      });
+
+      // 2. Time Trend Chart
+      const timeMap = {};
+      rows.forEach(r => {
+        let key = r[0];
+        if (state.timeGran === 'quarter') key = r[0].slice(0, 4) + ' ' + monthToQuarter(r[0]);
+        if (state.timeGran === 'year') key = r[0].slice(0, 4);
+        timeMap[key] = (timeMap[key] || 0) + r[4];
+      });
+      const timeEntries = Object.entries(timeMap).sort((a, b) => a[0].localeCompare(b[0]));
+      document.getElementById('trend-chart-sub').textContent =
+        state.timeGran === 'month'
+          ? 'Monthly revenue progression (Q4 gift spikes visible)'
+          : state.timeGran === 'quarter'
+            ? 'Quarterly revenue aggregation'
+            : 'Yearly revenue totals (2009 includes Dec only)';
+
+      destroyChart('trend');
+      charts['trend'] = new Chart(document.getElementById('chart-trend'), {
+        type: state.timeGran === 'year' ? 'bar' : 'line',
+        data: {
+          labels: timeEntries.map(e => {
+            if (state.timeGran === 'month') {
+              const mIdx = parseInt(e[0].slice(5, 7), 10) - 1;
+              return `${MONTH_NAMES[mIdx]} '${e[0].slice(2, 4)}`;
+            }
+            return e[0];
+          }),
+          datasets: [{
+            label: 'Revenue (£)',
+            data: timeEntries.map(e => Math.round(e[1])),
+            borderColor: '#0058A3',
+            backgroundColor: state.timeGran === 'year' ? '#0058A3' : 'rgba(0, 88, 163, 0.12)',
+            pointBackgroundColor: '#FFDB00',
+            pointBorderColor: '#0058A3',
+            pointRadius: 3.5,
+            borderWidth: 2.5,
+            tension: 0.25,
+            fill: true,
+            borderRadius: state.timeGran === 'year' ? 6 : 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (ctx) => fmtGBPExact(ctx.raw) } }
+          },
+          scales: {
+            y: {
+              ticks: { callback: (v) => fmtGBPCompact(v) },
+              grid: { color: '#F0F2F5' }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { maxRotation: 45, minRotation: 0 }
+            }
+          }
+        }
+      });
+
+      // 3. Top 10 Countries Chart
+      const countryMap = {};
+      rows.forEach(r => {
+        countryMap[r[1]] = (countryMap[r[1]] || 0) + r[4];
+      });
+      const topCountries = Object.entries(countryMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+      destroyChart('country');
+      charts['country'] = new Chart(document.getElementById('chart-country'), {
+        type: 'bar',
+        data: {
+          labels: topCountries.map(e => e[0]),
+          datasets: [{
+            label: 'Revenue (£)',
+            data: topCountries.map(e => Math.round(e[1])),
+            backgroundColor: topCountries.map((_, i) => i === 0 ? '#0058A3' : '#6699CC'),
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (ctx) => fmtGBPExact(ctx.raw) } }
+          },
+          scales: {
+            x: {
+              ticks: { callback: (v) => fmtGBPCompact(v) },
+              grid: { color: '#F0F2F5' }
+            },
+            y: { grid: { display: false } }
+          }
+        }
+      });
+
+      // 4. Active vs Churned Doughnut
+      const activeRev = rows.filter(r => r[3] === 0).reduce((a, r) => a + r[4], 0);
+      const churnRev = rows.filter(r => r[3] === 1).reduce((a, r) => a + r[4], 0);
+
+      destroyChart('churnMix');
+      charts['churnMix'] = new Chart(document.getElementById('chart-churn-mix'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Active (≤ 90d)', 'Churned (> 90d)'],
+          datasets: [{
+            data: [Math.round(activeRev), Math.round(churnRev)],
+            backgroundColor: ['#0058A3', '#FFDB00'],
+            borderWidth: 2,
+            borderColor: '#FFFFFF'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: { position: 'bottom' },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const tot = activeRev + churnRev;
+                  const pct = tot ? (ctx.raw / tot * 100).toFixed(1) : '0.0';
+                  return `${ctx.label}: ${fmtGBPCompact(ctx.raw)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Slicer event bindings
+    ['year', 'quarter', 'country', 'segment', 'churn'].forEach(key => {
+      document.getElementById('slicer-' + key).addEventListener('change', (e) => {
+        state[key] = e.target.value;
+        renderOverview();
+      });
+    });
+
+    document.getElementById('btn-reset-filters').addEventListener('click', () => {
+      state.year = 'ALL';
+      state.quarter = 'ALL';
+      state.country = 'ALL';
+      state.segment = 'ALL';
+      state.churn = 'ALL';
+      ['year', 'quarter', 'country', 'segment', 'churn'].forEach(k => {
+        document.getElementById('slicer-' + k).value = 'ALL';
+      });
+      renderOverview();
+    });
+
+    document.getElementById('toggle-seg-revenue').addEventListener('click', () => {
+      state.segMetric = 'revenue';
+      document.getElementById('toggle-seg-revenue').classList.add('active');
+      document.getElementById('toggle-seg-customers').classList.remove('active');
+      renderOverview();
+    });
+    document.getElementById('toggle-seg-customers').addEventListener('click', () => {
+      state.segMetric = 'customers';
+      document.getElementById('toggle-seg-customers').classList.add('active');
+      document.getElementById('toggle-seg-revenue').classList.remove('active');
+      renderOverview();
+    });
+
+    ['month', 'quarter', 'year'].forEach(g => {
+      document.getElementById('toggle-time-' + g).addEventListener('click', () => {
+        state.timeGran = g;
+        ['month', 'quarter', 'year'].forEach(other => {
+          document.getElementById('toggle-time-' + other).classList.toggle('active', other === g);
+        });
+        renderOverview();
+      });
+    });
+
+    // ==================== RFM ANALYSIS RENDER ====================
+    function renderRFMPills() {
+      const container = document.getElementById('rfm-segment-pills');
+      const pills = ['ALL', ...allSegments];
+      container.innerHTML = pills.map(p => `
+        <button data-seg="${p}" class="seg-pill ${state.rfmSegFilter === p ? 'active' : 'bg-white text-[#333333] hover:bg-gray-50'} px-3 py-1 rounded-full text-xs font-semibold border border-gray-300 transition">
+          ${p === 'ALL' ? 'All Segments' : p}
+        </button>
+      `).join('');
+      container.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.rfmSegFilter = btn.getAttribute('data-seg');
+          renderRFMPills();
+          renderRFMTable();
+        });
+      });
+    }
+
+    function renderRFMTable() {
+      let rows = SEGMENT_SUMMARY.slice();
+      if (state.rfmSegFilter !== 'ALL') {
+        rows = rows.filter(r => r.segment === state.rfmSegFilter);
+      }
+      if (state.rfmSearch.trim()) {
+        const q = state.rfmSearch.trim().toLowerCase();
+        rows = rows.filter(r =>
+          r.segment.toLowerCase().includes(q) || r.action.toLowerCase().includes(q)
+        );
+      }
+
+      rows.sort((a, b) => {
+        const av = a[state.sortCol];
+        const bv = b[state.sortCol];
+        if (typeof av === 'string') {
+          return state.sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+        }
+        return state.sortDir === 'asc' ? av - bv : bv - av;
+      });
+
+      const tbody = document.getElementById('rfm-table-body');
+      tbody.innerHTML = rows.map(r => {
+        const churnBadge = r.churnPct >= 80
+          ? 'bg-red-100 text-red-800'
+          : r.churnPct > 0
+            ? 'bg-yellow-100 text-yellow-900'
+            : 'bg-green-100 text-green-800';
+        return `
+          <tr class="hover:bg-[#F8F9FA] transition">
+            <td class="px-4 py-3 font-semibold whitespace-nowrap">
+              <span class="inline-block w-2.5 h-2.5 rounded-full mr-2" style="background:${SEG_COLORS[r.segment]}"></span>${r.segment}
+            </td>
+            <td class="px-3 py-3 text-right tabular-nums">${fmtNum(r.customers)}</td>
+            <td class="px-3 py-3 text-right tabular-nums text-[#767676]">${r.custShare.toFixed(1)}%</td>
+            <td class="px-3 py-3 text-right tabular-nums font-medium">${fmtGBPFull(r.revenue)}</td>
+            <td class="px-3 py-3 text-right tabular-nums text-[#767676]">${r.revShare.toFixed(1)}%</td>
+            <td class="px-3 py-3 text-right tabular-nums font-semibold text-[#0058A3]">${fmtGBPFull(r.avgValue)}</td>
+            <td class="px-3 py-3 text-right tabular-nums">${r.avgRecency.toFixed(0)}</td>
+            <td class="px-3 py-3 text-right tabular-nums">${r.avgFrequency.toFixed(1)}</td>
+            <td class="px-3 py-3 text-right tabular-nums">${r.avgR.toFixed(2)}</td>
+            <td class="px-3 py-3 text-right tabular-nums">${r.avgF.toFixed(2)}</td>
+            <td class="px-3 py-3 text-right tabular-nums">${r.avgM.toFixed(2)}</td>
+            <td class="px-3 py-3 text-right tabular-nums">
+              <span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${churnBadge}">${r.churnPct.toFixed(1)}%</span>
+            </td>
+            <td class="px-4 py-3 text-xs text-[#333333] min-w-[200px]">${r.action}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderRFM() {
+      renderRFMPills();
+      renderRFMTable();
+
+      // Avg Customer Value Chart
+      const sorted = SEGMENT_SUMMARY.slice().sort((a, b) => b.avgValue - a.avgValue);
+      destroyChart('rfmAcv');
+      charts['rfmAcv'] = new Chart(document.getElementById('chart-rfm-acv'), {
+        type: 'bar',
+        data: {
+          labels: sorted.map(s => s.segment),
+          datasets: [{
+            label: 'Avg Customer Value (£)',
+            data: sorted.map(s => Math.round(s.avgValue)),
+            backgroundColor: sorted.map(s => SEG_COLORS[s.segment] || '#0058A3'),
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (ctx) => fmtGBPExact(ctx.raw) } }
+          },
+          scales: {
+            y: {
+              ticks: { callback: (v) => fmtGBPCompact(v) },
+              grid: { color: '#F0F2F5' }
+            },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      // Monthly Churn % Trend Chart
+      const monthStats = {};
+      DATA.dash.forEach(r => {
+        if (!monthStats[r[0]]) monthStats[r[0]] = { tot: 0, ch: 0 };
+        monthStats[r[0]].tot += r[6];
+        if (r[3] === 1) monthStats[r[0]].ch += r[6];
+      });
+      const mEntries = Object.entries(monthStats).sort((a, b) => a[0].localeCompare(b[0]));
+
+      destroyChart('rfmChurnTrend');
+      charts['rfmChurnTrend'] = new Chart(document.getElementById('chart-rfm-churn-trend'), {
+        type: 'line',
+        data: {
+          labels: mEntries.map(e => {
+            const mIdx = parseInt(e[0].slice(5, 7), 10) - 1;
+            return `${MONTH_NAMES[mIdx]} '${e[0].slice(2, 4)}`;
+          }),
+          datasets: [{
+            label: 'Churned Share (%)',
+            data: mEntries.map(e => Number((e[1].tot ? (e[1].ch / e[1].tot) * 100 : 0).toFixed(2))),
+            borderColor: '#111111',
+            backgroundColor: 'rgba(255, 219, 0, 0.25)',
+            pointBackgroundColor: '#FFDB00',
+            pointBorderColor: '#111111',
+            borderWidth: 2.5,
+            tension: 0.25,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (ctx) => ctx.raw.toFixed(2) + '%' } }
+          },
+          scales: {
+            y: {
+              min: 0,
+              max: 100,
+              ticks: { callback: (v) => v + '%' },
+              grid: { color: '#F0F2F5' }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { maxRotation: 45, minRotation: 0 }
+            }
+          }
+        }
+      });
+
+      // Bubble Chart: Recency vs Frequency vs Revenue
+      const maxRev = Math.max(...SEGMENT_SUMMARY.map(s => s.revenue));
+      destroyChart('rfmBubble');
+      charts['rfmBubble'] = new Chart(document.getElementById('chart-rfm-bubble'), {
+        type: 'bubble',
+        data: {
+          datasets: SEGMENT_SUMMARY.map(s => ({
+            label: s.segment,
+            data: [{
+              x: Number(s.avgRecency.toFixed(1)),
+              y: Number(s.avgFrequency.toFixed(2)),
+              r: Math.max(8, Math.sqrt(s.revenue / maxRev) * 38)
+            }],
+            backgroundColor: (SEG_COLORS[s.segment] || '#0058A3') + 'CC',
+            borderColor: '#111111',
+            borderWidth: 1.5
+          }))
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom' },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const s = SEGMENT_SUMMARY.find(x => x.segment === ctx.dataset.label);
+                  return `${s.segment}: ${fmtGBPCompact(s.revenue)} | R=${s.avgRecency.toFixed(0)}d, F=${s.avgFrequency.toFixed(1)}, ${fmtNum(s.customers)} cust`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: 'Avg Recency (Days — lower is better)', color: '#767676' },
+              grid: { color: '#F0F2F5' }
+            },
+            y: {
+              title: { display: true, text: 'Avg Frequency (Orders)', color: '#767676' },
+              grid: { color: '#F0F2F5' }
+            }
+          }
+        }
+      });
+    }
+
+    document.getElementById('rfm-search').addEventListener('input', (e) => {
+      state.rfmSearch = e.target.value;
+      renderRFMTable();
+    });
+
+    document.querySelectorAll('th.sortable').forEach(th => {
+      th.addEventListener('click', () => {
+        const col = th.getAttribute('data-sort');
+        if (state.sortCol === col) {
+          state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.sortCol = col;
+          state.sortDir = col === 'segment' ? 'asc' : 'desc';
+        }
+        renderRFMTable();
+      });
+    });
+
+    // Init
+    renderHome();
+  </script>
+</body>
+</html>
